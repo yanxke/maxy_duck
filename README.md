@@ -99,3 +99,7 @@ course/                                    强化学习课程页面
 - [Hugging Face Deep RL Course](https://huggingface.co/learn/deep-rl-course)。
 
 本项目与 Pollen Robotics、Hugging Face 无关联。
+
+## 许可证
+
+[Apache-2.0](LICENSE)，和 Pollen 的官方仓库一致。包括 `sim/policies/` 里我训练的两个策略。
