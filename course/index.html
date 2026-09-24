@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小鸭强化学习课</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F1F5F4; --surface:#FFFFFF; --sunk:#E6EDEB; --ink:#14211F; --ink2:#43524F; --muted:#6B7B78; --line:#D3DEDB;
+  --accent:#D9721A; --accent-ink:#FFFFFF; --accent-soft:#FBE8D6;
+  --teal:#1F7A74; --teal-soft:#DCEFEC; --good:#2E8B57; --good-soft:#DFF2E6; --bad:#C0443A; --bad-soft:#F8E0DD; --warn:#A86B00; --warn-soft:#FAEFD6;
+  --code-bg:#0F1A19; --code-ink:#D8E6E3;
+  --display:"ZCOOL KuaiLe","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0E1514; --surface:#162120; --sunk:#1C2927; --ink:#E4EDEB; --ink2:#B5C3C0; --muted:#879794; --line:#29403C;
+    --accent:#EE8A33; --accent-ink:#1A0E03; --accent-soft:#3A2614;
+    --teal:#4FB8AE; --teal-soft:#153331; --good:#5CC48A; --good-soft:#143020; --bad:#EE7468; --bad-soft:#3A1916; --warn:#E0A63A; --warn-soft:#352812;
+    --code-bg:#0A100F; --code-ink:#D8E6E3;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0E1514; --surface:#162120; --sunk:#1C2927; --ink:#E4EDEB; --ink2:#B5C3C0; --muted:#879794; --line:#29403C;
+  --accent:#EE8A33; --accent-ink:#1A0E03; --accent-soft:#3A2614;
+  --teal:#4FB8AE; --teal-soft:#153331; --good:#5CC48A; --good-soft:#143020; --bad:#EE7468; --bad-soft:#3A1916; --warn:#E0A63A; --warn-soft:#352812;
+  --code-bg:#0A100F; --code-ink:#D8E6E3;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.75 var(--body)}
+a{color:var(--teal)}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+@media (max-width:900px){.app{grid-template-columns:1fr}}
+
+/* ---------- sidebar ---------- */
+.side{background:var(--surface);border-right:1px solid var(--line);padding-block:20px 28px;padding-inline:18px;position:sticky;top:env(safe-area-inset-top,0px);height:100vh;overflow:auto}
+@media (max-width:900px){.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1}
+.brand b span{color:var(--accent)}
+.brand small{color:var(--muted);font-size:12px}
+.overall{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.overall .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2)}
+.meter{height:6px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .4s}
+.sync{font-size:11.5px;color:var(--muted);margin-top:4px}
+.navtoggle{display:none;margin-top:12px;width:100%;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:8px;padding:8px 10px;text-align:left;cursor:pointer}
+@media (max-width:900px){.navtoggle{display:block}.nav[data-open="false"]{display:none}}
+.nav{margin-top:18px;display:flex;flex-direction:column;gap:14px}
+.unit h3{margin:0 0 4px;font-size:12px;letter-spacing:.06em;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.unit h3 b{color:var(--ink2);font-weight:700;letter-spacing:0}
+.unit ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.unit a{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.45}
+.unit a:hover{background:var(--sunk)}
+.unit a[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+.unit a .dot{flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:10px;color:transparent}
+.unit a.done .dot{background:var(--good);border-color:var(--good);color:#fff}
+.unit a .tag{margin-left:auto;font-size:11px;color:var(--teal);white-space:nowrap}
+.unit.locked a{color:var(--muted)}
+.unit .soon{font-size:12.5px;color:var(--muted);padding:2px 8px 0;line-height:1.5}
+
+/* ---------- main ---------- */
+.main{padding-inline:clamp(16px,4vw,56px);padding-block:32px 80px;min-width:0}
+.col{max-width:720px;margin:0 auto}
+.crumb{font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+h1{font-family:var(--serif);font-size:clamp(26px,3.6vw,34px);line-height:1.3;margin:6px 0 4px;text-wrap:balance}
+.lede{color:var(--ink2);font-size:16.5px;margin:0 0 22px}
+.prose h2{font-family:var(--serif);font-size:21px;line-height:1.4;margin:34px 0 8px;text-wrap:balance}
+.prose h3{font-size:16px;margin:24px 0 6px}
+.prose p{margin:0 0 14px}
+.prose ul,.prose ol{margin:0 0 14px;padding-left:1.4em}
+.prose li{margin:3px 0}
+.prose strong{color:var(--ink)}
+.prose code{font-family:var(--mono);font-size:.88em;background:var(--sunk);padding:1px 5px;border-radius:4px}
+.prose pre{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.6 var(--mono);margin:0 0 16px}
+.prose pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.tbl{overflow-x:auto;margin:0 0 16px}
+.prose table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+.prose th,.prose td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.prose th{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:.03em}
+.formula{font-family:var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0 0 16px;overflow-x:auto;white-space:nowrap;font-size:14.5px}
+.formula var{font-style:italic}
+.duck{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:0 0 16px}
+.duck::before{content:"🦆 联系你的小鸭";display:block;font-size:12px;letter-spacing:.05em;color:var(--accent);font-weight:700;margin-bottom:4px}
+.key{border:1px solid var(--line);background:var(--surface);padding:12px 16px;border-radius:10px;margin:0 0 16px}
+.key::before{content:"要点";display:block;font-size:12px;letter-spacing:.08em;color:var(--teal);font-weight:700;margin-bottom:4px}
+.key p:last-child,.duck p:last-child{margin-bottom:0}
+.diagram{display:block;width:100%;max-width:520px;margin:8px auto 18px}
+.diagram text{font-family:var(--body);fill:var(--ink)}
+
+/* ---------- widgets ---------- */
+.widget{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:4px 0 20px}
+.widget .wt{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin-bottom:6px}
+.widget .wh{font-size:13.5px;color:var(--ink2);margin:0 0 10px}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px;font-size:13.5px}
+.ctrls label{display:flex;align-items:center;gap:8px}
+.ctrls input[type=range]{width:180px;accent-color:var(--teal)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--ink2);padding:5px 10px;cursor:pointer;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--teal);color:#fff}
+.btn{appearance:none;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:500;font-size:14px}
+.btn.ghost{background:transparent;color:var(--teal)}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
+.bars .b i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--teal)}
+.bars .b.neg i{background:var(--bad);border-radius:0 0 4px 4px}
+.bars .b span{font:10.5px var(--mono);color:var(--muted)}
+.axis{display:flex;gap:4px;font:10.5px var(--mono);color:var(--muted)}
+.axis span{flex:1;text-align:center}
+.result{margin-top:10px;font-size:14px}
+.result b{font-family:var(--mono);font-size:18px}
+.feeders{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.feeder{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center;color:var(--ink)}
+.feeder:hover:not(:disabled){border-color:var(--teal)}
+.feeder:disabled{cursor:default;opacity:.8}
+.feeder .fn{font-weight:700}
+.feeder .fs{font:12px var(--mono);color:var(--muted)}
+.feeder .fp{font:12px var(--mono);color:var(--accent);min-height:1.4em}
+.flash-good{animation:fg .5s}.flash-bad{animation:fb .5s}
+@keyframes fg{0%{background:var(--good-soft)}}@keyframes fb{0%{background:var(--bad-soft)}}
+@media (prefers-reduced-motion:reduce){.flash-good,.flash-bad{animation:none}}
+.grid{display:grid;gap:4px;max-width:340px;margin:0 auto}
+.cell{aspect-ratio:1/1;border-radius:6px;display:grid;place-items:center;font:12px var(--mono);border:1px solid var(--line);cursor:pointer;position:relative;color:var(--ink);padding:0}
+.cell .ic{font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin-top:10px;justify-content:center}
+
+/* ---------- quiz ---------- */
+.quiz{margin-top:36px;border-top:1px solid var(--line);padding-top:8px}
+.quiz > h2{font-family:var(--serif);font-size:21px;margin:18px 0 12px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.q .qh{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.q .qn{font:600 12px var(--mono);color:var(--muted);flex:none}
+.q .qt{font-weight:500}
+.q .kind{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;line-height:1.5}
+.opt:hover:not(:disabled){border-color:var(--teal)}
+.opt .l{font:600 12px var(--mono);color:var(--muted);margin-top:2px}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt:disabled{cursor:default}
+.explain{margin-top:10px;font-size:14px;color:var(--ink2);background:var(--sunk);border-radius:8px;padding:10px 12px}
+textarea{width:100%;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:10px 12px;font:14.5px/1.6 var(--body)}
+.qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.qa .hint{font-size:12.5px;color:var(--muted)}
+.verdict{margin-top:10px;border-radius:8px;padding:10px 12px;font-size:14px;white-space:pre-wrap}
+.verdict.correct{background:var(--good-soft);border:1px solid var(--good)}
+.verdict.partial{background:var(--warn-soft);border:1px solid var(--warn)}
+.verdict.incorrect{background:var(--bad-soft);border:1px solid var(--bad)}
+.verdict .vh{font-weight:700;display:block;margin-bottom:2px}
+.verdict .fu{display:block;margin-top:6px;color:var(--ink2)}
+.ref{margin-top:8px;font-size:13.5px;color:var(--ink2)}
+.ref summary{cursor:pointer;color:var(--teal)}
+
+/* ---------- lab ---------- */
+.steps{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.step input{width:18px;height:18px;margin-top:4px;accent-color:var(--good)}
+.step .sb{min-width:0}
+.step .st{font-weight:700;margin-bottom:4px}
+.step pre{margin:8px 0 0}
+.step.done{border-color:var(--good)}
+.where{display:inline-block;font:600 11px var(--mono);padding:1px 7px;border-radius:999px;margin-right:6px;vertical-align:1px}
+.where.wsl{background:var(--teal-soft);color:var(--teal)}
+.where.win{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- tutor ---------- */
+.tutor{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tutor header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tutor header b{font-size:15px}
+.tutor header span{font-size:12.5px;color:var(--muted)}
+.msgs{padding:12px 16px;display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:14.5px;white-space:pre-wrap;line-height:1.65}
+.msg.u{align-self:flex-end;background:var(--teal);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--sunk);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;font-size:12.5px;color:var(--muted);background:none;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink2);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:var(--teal);color:var(--teal)}
+.composer{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.composer textarea{min-height:44px;height:44px}
+
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:36px;flex-wrap:wrap;align-items:center}
+.pager a{text-decoration:none;display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);max-width:48%}
+.pager a small{color:var(--muted);font-size:12px}
+.pager a.next{text-align:right;margin-left:auto}
+.donebar{display:flex;align-items:center;gap:12px;margin-top:28px;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);flex-wrap:wrap}
+.donebar p{margin:0;font-size:14px;color:var(--ink2);flex:1;min-width:200px}
+.unitcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.unitcard h3{margin:0 0 4px;font-size:16px}
+.unitcard p{margin:0;color:var(--ink2);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>小鸭<span>强化学习</span>课</b></div>
+    <div class="brand"><small>跟着 Hugging Face Deep RL Course · 用你自己训练的小鸭子来理解</small></div>
+    <div class="overall">
+      <div class="row"><span>总进度</span><span class="num" id="ov-n">0 / 0</span></div>
+      <div class="meter"><i id="ov-bar" style="width:0"></i></div>
+      <div class="sync" id="sync">进度保存在本浏览器</div>
+    </div>
+    <button class="navtoggle" id="navtoggle" aria-expanded="false" aria-controls="nav">目录 ▾</button>
+    <nav class="nav" id="nav" data-open="false" aria-label="课程目录"></nav>
+  </aside>
+  <main class="main"><div class="col" id="page"></div></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m, ms = 2600){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
+
+// =====================================================================
+// COURSE CONTENT
+// =====================================================================
+const LOOP_SVG = `
+<svg class="diagram" viewBox="0 0 520 200" role="img" aria-label="强化学习循环：智能体输出动作给环境，环境返回新状态和奖励">
+  <rect x="20" y="60" width="150" height="70" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+  <text x="95" y="92" text-anchor="middle" font-size="16" font-weight="700">智能体</text>
+  <text x="95" y="114" text-anchor="middle" font-size="12" fill="var(--ink2)">策略 π（ONNX 网络）</text>
+  <rect x="350" y="60" width="150" height="70" rx="12" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.5"/>
+  <text x="425" y="92" text-anchor="middle" font-size="16" font-weight="700">环境</text>
+  <text x="425" y="114" text-anchor="middle" font-size="12" fill="var(--ink2)">MuJoCo 物理 + 鸭子身体</text>
+  <path d="M170 78 C 240 30, 280 30, 350 78" fill="none" stroke="var(--ink2)" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="260" y="36" text-anchor="middle" font-size="13">动作 A<tspan font-size="10" dy="3">t</tspan><tspan dy="-3">（14 个舵机目标）</tspan></text>
+  <path d="M350 112 C 280 165, 240 165, 170 112" fill="none" stroke="var(--ink2)" stroke-width="1.6" marker-end="url(#ah)"/>
+  <text x="260" y="182" text-anchor="middle" font-size="13">新状态 S<tspan font-size="10" dy="3">t+1</tspan><tspan dy="-3">（61 个数）+ 奖励 R</tspan><tspan font-size="10" dy="3">t+1</tspan></text>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink2)"/></marker></defs>
+</svg>`;
+
+const COURSE = [
+{ id:'u1', title:'第 1 单元 · 深度强化学习入门', short:'深度 RL 入门', lessons:[
+
+{ id:'u1-l1', title:'强化学习到底是什么', lede:'一个智能体，在环境里不断尝试，靠奖励学会怎么做。没有人告诉它正确答案。',
+html:`
+<p>强化学习（Reinforcement Learning，RL）研究的是这样一件事：<strong>一个智能体（agent）在环境（environment）里行动，每一步得到一个奖励（reward），它要学会怎样行动才能让累计奖励最大。</strong></p>
+<p>和"监督学习"最大的区别是：<strong>没有标准答案</strong>。没人告诉小鸭"这一步左膝应该转 12°"，它只知道"刚才那一下，得了 1.3 分"。</p>
+<h2>强化学习循环</h2>
+${LOOP_SVG}
+<p>每一步都在重复同一件事：</p>
+<ol><li>智能体观察到当前<strong>状态</strong> S<sub>t</sub></li><li>根据状态选择一个<strong>动作</strong> A<sub>t</sub></li><li>环境给出<strong>新状态</strong> S<sub>t+1</sub> 和<strong>奖励</strong> R<sub>t+1</sub></li><li>回到第 1 步</li></ol>
+<p>这一串"状态、动作、奖励、下一个状态……"叫作一条<strong>轨迹（trajectory）</strong>。</p>
+<h2>对照你的小鸭训练</h2>
+<div class="tbl"><table><thead><tr><th>概念</th><th>在你训练的小鸭里</th></tr></thead><tbody>
+<tr><td>智能体</td><td>那个 ONNX 神经网络（策略）</td></tr>
+<tr><td>环境</td><td>MuJoCo 物理仿真 + 鸭子身体 + BAM 舵机模型</td></tr>
+<tr><td>状态 / 观测</td><td>每步输入的 <strong>61 个数</strong>：重力方向、陀螺仪、14 个关节角度和速度、上一次动作、指令</td></tr>
+<tr><td>动作</td><td>每步输出的 <strong>14 个数</strong>：每个舵机的目标角度</td></tr>
+<tr><td>奖励</td><td>监视器"奖励拆解"里的那些项：跟上速度 +、身体直立 +、动作抖动 −……</td></tr>
+<tr><td>一步多长</td><td>20 毫秒（每秒 50 步）</td></tr>
+</tbody></table></div>
+<h2>目标是"累计奖励"，不是"这一步最高"</h2>
+<p>智能体要最大化的是<strong>回报（return）</strong>：从现在到回合结束，所有奖励加起来。下一课会给出准确的公式。</p>
+<div class="duck"><p>小鸭想"走得快"，最省事的办法是身体往前一扑——这一瞬间速度分很高，但接下来摔倒、回合结束，后面几百步的分都拿不到了。所以它必须学会<strong>为了长期得分，放弃眼前的小便宜</strong>。</p></div>
+<div class="key"><p>强化学习 = 在"尝试—得到奖励—调整"的循环里，学一个<strong>从状态到动作</strong>的映射（策略），让<strong>累计</strong>奖励最大。</p></div>`,
+quiz:[
+ {id:'u1-l1-q1', type:'mcq', q:'在你的小鸭训练里，"动作"指的是什么？', options:['61 个观测数','14 个舵机的目标角度','每一步得到的奖励','MuJoCo 物理仿真'], answer:1, explain:'动作是智能体输出、作用在环境上的东西。小鸭的网络每 20 ms 输出 14 个数，就是 14 个舵机要转到的角度。61 个数是它"看到"的状态。'},
+ {id:'u1-l1-q2', type:'open', q:'你的训练里，一个回合最长 20 秒（1000 步），摔倒就提前结束。为什么"摔倒 = 回合结束"本身就是一种很强的惩罚？哪怕根本没有一项专门的"摔倒扣分"。',
+  rubric:'核心要点：(1) 小鸭站着的每一步都能拿到正的奖励（直立、姿态、跟上指令等加分项）；(2) 智能体最大化的是"累计奖励/回报"，即未来所有奖励之和；(3) 摔倒让回合结束，后面所有本来能拿到的正奖励全部没了，所以摔倒等于损失了一大笔未来奖励。答出 (2)+(3) 的意思即为正确；只说"摔倒不好"或"回合结束没分"但没联系到累计/未来奖励，算部分正确。',
+  ref:'因为站着的每一步都有正奖励（直立、姿态、跟上指令……），而智能体追求的是<strong>未来奖励的总和</strong>。摔倒会提前结束回合，把后面几百步本来能拿的分全部清零——这比任何一项"摔倒扣分"都狠。'},
+ {id:'u1-l1-q3', type:'open', q:'61 个观测数里，没有鸭子自己的走路速度（真机上没有传感器能直接测）。可奖励里却有"跟上速度指令"这一项。你觉得鸭子是怎么在"看不到自己速度"的情况下，学会跟上速度指令的？凭直觉猜就行。',
+  rubric:'合理的思路（答到一个即可算正确，答得模糊算部分正确）：(a) 奖励是仿真器算的，仿真器知道真实速度，所以训练时"做对了会得分"——小鸭不需要看到速度，只需要学会"哪种迈步节奏会产生目标速度"；(b) 它可以从关节角度/速度、IMU、上一次动作的时间序列里间接推断自己走得多快；(c) 进阶：PPO 训练时的评价网络（critic）其实能看到真实速度，但部署的策略网络（actor）看不到。学生凭直觉说出 (a) 或 (b) 的大意就是正确的。',
+  ref:'关键是<strong>奖励是仿真器算的</strong>——仿真器知道真实速度。所以训练时，"迈步节奏对了就得分"，小鸭慢慢学会"这样摆腿 → 会走出 0.2 m/s"，不需要亲眼看到速度。它也能从关节运动和 IMU 的变化里间接感觉到自己走多快。第 5 课还会讲到一个彩蛋：训练时的"评委网络"其实看得到真实速度。'},
+]},
+
+{ id:'u1-l2', title:'奖励、回报与折扣', lede:'为什么小鸭"只看得到大约 2 秒之后"？答案在一个叫 γ 的数字里。',
+html:`
+<h2>奖励假设</h2>
+<p>强化学习有一个核心假设：<strong>任何目标，都可以描述成"最大化累计奖励"</strong>。走路、下棋、着陆飞船，都能写成奖励。这也是为什么奖励设计这么重要——你写什么奖励，它就学什么。</p>
+<h2>回报：把未来的奖励加起来</h2>
+<p>从时刻 t 开始的<strong>回报</strong> G<sub>t</sub>，最朴素的写法是：</p>
+<div class="formula">G<sub>t</sub> = R<sub>t+1</sub> + R<sub>t+2</sub> + R<sub>t+3</sub> + …</div>
+<p>但通常我们会加一个<strong>折扣因子 γ</strong>（gamma，0 到 1 之间）：</p>
+<div class="formula">G<sub>t</sub> = R<sub>t+1</sub> + γ·R<sub>t+2</sub> + γ²·R<sub>t+3</sub> + γ³·R<sub>t+4</sub> + … = Σ<sub>k≥0</sub> γ<sup>k</sup>·R<sub>t+k+1</sub></div>
+<h3>为什么要打折？</h3>
+<ul><li><strong>越远的未来越不确定</strong>：100 步之后会发生什么，现在很难说准。</li><li><strong>早拿到比晚拿到好</strong>：同样 10 分，现在拿比 5 秒后拿更可靠。</li><li><strong>数学上收敛</strong>：回合很长甚至无限时，不打折的总和可能无穷大。</li></ul>
+<h2>动手试试：调 γ，看远处的奖励还值多少</h2>
+<div data-widget="gamma"></div>
+<h2>有效视野：γ 决定它"看多远"</h2>
+<p>一个好用的直觉：γ 对应的"有效视野"大约是 <span class="num">1 / (1 − γ)</span> 步。</p>
+<div class="tbl"><table><thead><tr><th>γ</th><th>有效视野</th><th>对小鸭（每步 20 ms）相当于</th></tr></thead><tbody>
+<tr><td class="num">0.9</td><td class="num">≈ 10 步</td><td>0.2 秒</td></tr>
+<tr><td class="num">0.99</td><td class="num">≈ 100 步</td><td>2 秒</td></tr>
+<tr><td class="num">0.999</td><td class="num">≈ 1000 步</td><td>20 秒（整个回合）</td></tr>
+</tbody></table></div>
+<div class="duck"><p>腿式机器人训练常用 γ ≈ 0.99。也就是说小鸭做决定时，主要在乎接下来大约 <strong>2 秒</strong>的后果——足够它避免"往前一扑然后摔倒"，又不会被 20 秒后的事情干扰。本单元实验的月球着陆器用的是 γ = 0.999，因为着陆的大奖励要等很久才来。</p></div>
+<div class="key"><p>回报 G<sub>t</sub> 是<strong>打过折的未来奖励之和</strong>。γ 越接近 1，越有远见，但也越难学（远处的影响更难归因到现在的动作上）。</p></div>`,
+quiz:[
+ {id:'u1-l2-q1', type:'mcq', q:'γ = 0 时，智能体会怎样？', options:['只关心下一步的奖励，完全不管以后','把所有未来奖励看得一样重要','永远不会学到任何东西','会更倾向于探索'], answer:0, explain:'γ⁰ = 1，γ¹ = γ² = … = 0，回报就只剩 R_{t+1}。智能体变得"极度短视"，只追求眼前这一步的分。'},
+ {id:'u1-l2-q2', type:'mcq', q:'奖励序列是 1, 1, 1（3 步），γ = 0.5。回报 G₀ 是多少？', options:['3','1.75','1.5','0.875'], answer:1, explain:'G₀ = 1 + 0.5×1 + 0.25×1 = 1.75。'},
+ {id:'u1-l2-q3', type:'open', q:'如果把小鸭训练里的 γ 从 0.99 改成 0，你觉得它最后会学成什么样？为什么？',
+  rubric:'正确要点：γ=0 时只关心下一步奖励，完全不考虑后果；所以它会追求每一步的即时加分（例如瞬间速度、瞬间直立），而不会为了避免几步之后摔倒而调整动作——很可能学会"往前扑/冲一下"拿即时速度分，然后摔倒，或者学不会需要多步配合的迈步动作。提到"短视、不顾后果、学不会需要连续几步配合的走路/容易摔倒"的大意即为正确。',
+  ref:'它会变得<strong>极度短视</strong>：只在乎下一步的分。走路需要好几步配合（抬脚、落脚、换重心），单看一步是看不出好处的；而"往前一扑"能立刻拿到速度分。所以它大概率学不会正常走路，常常一扑就倒。'},
+]},
+
+{ id:'u1-l3', title:'观测、动作与任务类型', lede:'状态和观测不是一回事；动作可以是"按哪个键"，也可以是"转多少度"。',
+html:`
+<h2>状态 vs 观测</h2>
+<p><strong>状态（state）</strong>是对世界的完整描述，没有隐藏信息。<strong>观测（observation）</strong>是智能体实际能看到的部分。</p>
+<ul><li><strong>完全可观测</strong>：看到的就是全部，比如国际象棋棋盘。</li><li><strong>部分可观测</strong>：只看到一部分，比如超级马里奥只看到当前画面。</li></ul>
+<div class="duck"><p>小鸭是<strong>部分可观测</strong>的：它的 61 个数里没有自己的速度、没有地面摩擦系数、也不知道自己的重心被随机偏移了几毫米。它得在"信息不全"的情况下走稳——这也是为什么观测里要放"上一次动作"：给它一点短期记忆。</p></div>
+<h2>动作空间：离散 vs 连续</h2>
+<div class="tbl"><table><thead><tr><th></th><th>离散</th><th>连续</th></tr></thead><tbody>
+<tr><td>含义</td><td>有限个选项，选一个</td><td>一个或多个实数，可以取任意值</td></tr>
+<tr><td>例子</td><td>月球着陆器：什么都不做 / 左引擎 / 主引擎 / 右引擎（4 选 1）</td><td>小鸭：14 个舵机角度，每个都是实数</td></tr>
+<tr><td>策略输出</td><td>每个选项的概率</td><td>一个分布（比如正态分布的均值和标准差）</td></tr>
+</tbody></table></div>
+<p>动作空间类型会影响算法选择：比如 DQN（第 3 单元）只能处理离散动作，而 PPO 两种都能处理。</p>
+<h2>任务类型：分回合 vs 持续</h2>
+<ul><li><strong>分回合任务（episodic）</strong>：有起点和终点。一局游戏、一次着陆、小鸭训练里的一个 20 秒回合。</li><li><strong>持续任务（continuing）</strong>：没有终点，一直进行下去。比如股票交易。</li></ul>
+<div class="duck"><p>训练时小鸭是分回合的（20 秒或摔倒就重置）。但拿到真机后，它是在一直走下去的——从这个角度看是持续任务。这正是为什么训练时要有足够长的回合，并且用 γ 让它关注"持续地不摔倒"。</p></div>`,
+quiz:[
+ {id:'u1-l3-q1', type:'mcq', q:'下面哪个是连续动作空间？', options:['吃豆人：上下左右','围棋：在 361 个点里选一个落子','小鸭：14 个舵机的目标角度','月球着陆器：4 个引擎开关选一个'], answer:2, explain:'舵机角度是实数，可以是 0.1234 弧度也可以是 0.1235，所以是连续的。其余都是从有限选项里选一个。'},
+ {id:'u1-l3-q2', type:'mcq', q:'为什么说小鸭是"部分可观测"的？', options:['因为它只有 14 个舵机','因为它看不到自己的速度、地面摩擦等信息','因为它每 20 ms 才行动一次','因为奖励有很多项'], answer:1, explain:'部分可观测指智能体看不到世界的完整状态。小鸭的观测里缺了速度、摩擦、真实重心等隐藏信息。'},
+]},
+
+{ id:'u1-l4', title:'探索与利用', lede:'继续用已知最好的办法，还是冒险试试别的？这是 RL 里最经典的两难。',
+html:`
+<h2>两难</h2>
+<ul><li><strong>利用（exploitation）</strong>：做目前已知最好的选择，稳拿分。</li><li><strong>探索（exploration）</strong>：试试别的，也许有更好的，但可能亏。</li></ul>
+<p>只利用，可能永远卡在"还不错"的地方，错过真正最好的；只探索，就一直在乱试，不拿分。</p>
+<h2>小游戏：三个面包投喂器</h2>
+<p>池塘边有三个投喂器，每个出面包的概率不一样（你不知道）。你有 30 次机会，尽量多拿面包。</p>
+<div data-widget="bandit"></div>
+<h2>ε-贪心：最简单的平衡办法</h2>
+<p>以概率 <span class="num">1 − ε</span> 选当前平均最好的（利用），以概率 <span class="num">ε</span> 随便选一个（探索）。上面的"让 ε-贪心 自己玩"就是它。常见做法是一开始 ε 大，之后慢慢减小。</p>
+<div class="duck"><p>还记得监视器里的<strong>"探索噪声"</strong>曲线吗？从 1.0 一路降到约 0.52。小鸭的策略输出的是一个正态分布，这个"噪声"就是它的标准差——训练初期动作很随机（大量探索），越学越确定（更多利用）。PPO 不用 ε，而是让这个标准差自己随训练变小。</p></div>
+<div class="key"><p>探索和利用必须平衡。探索太少，会错过更好的走法；探索太多，学得慢、分数低。</p></div>`,
+quiz:[
+ {id:'u1-l4-q1', type:'mcq', q:'ε-贪心里 ε = 0.1 的意思是？', options:['10% 的时间选当前最好的','10% 的时间随机选一个','每次奖励打九折','学习率是 0.1'], answer:1, explain:'ε 是探索的概率：10% 的时间随机选（探索），90% 的时间选当前平均最好的（利用）。'},
+ {id:'u1-l4-q2', type:'open', q:'为什么训练初期"探索噪声"要大？如果一开始噪声就很小，小鸭可能会怎样？',
+  rubric:'正确要点：初期策略是随机/很差的，不知道什么动作好，需要大量尝试不同动作才能发现有用的行为（比如迈步）；如果噪声一开始就很小，它只会反复做差不多的动作，可能卡在一个局部较好但很差的解（比如一直原地站着不动、或者某种别扭姿势），发现不了更好的走法。说出"需要尝试才能发现好动作"+"噪声太小会卡在局部/次优解"即为正确。',
+  ref:'一开始它什么都不知道，只有<strong>多试</strong>才可能碰到"咦，这样摆腿居然往前走了"。如果噪声一开始就很小，它会反复做差不多的动作，很可能<strong>卡在一个次优解</strong>——比如学会原地站着不动（站着也有直立分），再也发现不了走路的好处。'},
+]},
+
+{ id:'u1-l5', title:'两类方法：学策略，还是学价值', lede:'要么直接学"该怎么做"，要么学"哪里好"再据此行动。PPO 两个都学。',
+html:`
+<h2>策略 π：状态 → 动作</h2>
+<p><strong>策略（policy）</strong>π 就是智能体的"大脑"：给它一个状态，它告诉你做什么。我们的终极目标就是找到<strong>最优策略 π*</strong>。</p>
+<ul><li><strong>确定性策略</strong>：同一个状态，永远输出同一个动作。</li><li><strong>随机策略</strong>：输出动作的概率分布，比如"70% 向左，30% 向右"。</li></ul>
+<h2>路线一：基于策略（policy-based）</h2>
+<p>直接训练策略本身：调整网络参数，让它输出能拿高回报的动作。第 4 单元会从头写一个。</p>
+<h2>路线二：基于价值（value-based）</h2>
+<p>不直接学"做什么"，而是学<strong>价值函数</strong>：</p>
+<div class="formula">V<sub>π</sub>(s) = 从状态 s 出发、按策略 π 行动，预期能拿到的回报</div>
+<p>有了价值，策略就很简单：<strong>每一步都走向价值最高的地方</strong>。第 2、3 单元的 Q-learning 和 DQN 走的就是这条路。</p>
+<h2>动手试试：小鸭找池塘</h2>
+<p>小鸭要走到池塘（+10），狐狸格子是 −10，每走一步 −0.1。下面的数字是用"价值迭代"算出来的每个格子的价值（γ = 0.9）。<strong>点空格子可以放一只狐狸或拿走</strong>，看价值和最优路线怎么变。</p>
+<div data-widget="grid"></div>
+<p>注意：价值最高的格子都挨着池塘，离狐狸越近价值越低。而"策略"箭头只是简单地<strong>指向相邻格子里价值最高的那个</strong>——这就是"从价值推出策略"。</p>
+<h2>PPO：两个都学（Actor-Critic）</h2>
+<p>你训练小鸭用的 PPO 属于<strong>演员—评论家（actor-critic）</strong>方法：</p>
+<ul><li><strong>演员（actor）</strong>：策略网络，决定做什么动作。</li><li><strong>评论家（critic）</strong>：价值网络，估计"现在这个处境大概值多少分"，用来帮演员判断刚才的动作比预期好还是差。</li></ul>
+<div class="duck"><p>你导出的 ONNX 文件<strong>只有演员</strong>——评论家只在训练时用。有个彩蛋：在官方配置里，评论家的观测额外包含了<strong>真实速度</strong>（<code>base_lin_vel</code>），而演员没有。训练时让"评委"开了天眼、打分更准，部署时只带"选手"上场——这叫<strong>非对称 actor-critic</strong>，这也是第 1 课那道"看不到速度"题的另一半答案。</p></div>`,
+quiz:[
+ {id:'u1-l5-q1', type:'mcq', q:'你导出的小鸭 ONNX 文件里，包含评论家（critic）网络吗？', options:['包含，演员和评论家都在','不包含，只有演员（策略）','只有评论家','取决于训练轮数'], answer:1, explain:'部署时只需要"做什么动作"，所以只导出演员。评论家只在训练时帮忙估计价值，用完就不需要了。'},
+ {id:'u1-l5-q2', type:'mcq', q:'在"小鸭找池塘"里，如果你在池塘正上方放一只狐狸，那个格子上方的格子价值会怎样变化？', options:['变高','变低，因为最短路线被堵了，要绕路或冒险','不变','变成 −10'], answer:1, explain:'价值是"从这里出发预期能拿的回报"。路被堵了，要多走几步（每步 −0.1，还要打折），所以价值降低。自己去网格里试试验证！'},
+ {id:'u1-l5-q3', type:'open', q:'用你自己的话说：基于策略和基于价值的方法，最大的区别是什么？',
+  rubric:'正确要点：基于策略的方法直接学习/优化"状态→动作"的映射（策略本身）；基于价值的方法学习每个状态（或状态-动作）有多好（预期回报），再通过"选价值最高的"间接得到策略。说清楚"直接学怎么做" vs "学好坏再推出怎么做"即为正确。能额外提到 actor-critic 结合两者更好，但不是必须。',
+  ref:'<strong>基于策略</strong>：直接学"在这个状态下该做什么"。<strong>基于价值</strong>：学"每个状态有多好"，然后每一步挑价值最高的方向走，策略是间接推出来的。PPO 把两者结合：演员直接学策略，评论家学价值来帮演员打分。'},
+]},
+
+{ id:'u1-l6', title:'"深度"在哪里', lede:'当状态多到表格装不下，就用神经网络来"近似"。',
+html:`
+<h2>表格装不下的世界</h2>
+<p>在"小鸭找池塘"里只有 25 个格子，我们可以给每个格子记一个价值——一张表就够了。这是第 2 单元 Q-learning 的做法。</p>
+<p>但小鸭的真实状态是 <strong>61 个实数</strong>。哪怕每个数只粗略分成 10 档，组合数也是 10<sup>61</sup>——比宇宙里的原子还多。表格不可能装得下。</p>
+<h2>用神经网络来近似</h2>
+<p><strong>深度强化学习</strong>就是用神经网络代替表格：输入状态，输出动作（策略网络）或价值（价值网络）。网络能<strong>泛化</strong>——没见过的状态，也能根据相似状态给出合理的答案。</p>
+<div class="duck"><p>你的小鸭 ONNX 文件大约 794 KB。按每个参数 4 字节算，大约 <strong>20 万个参数</strong>。就是这 20 万个数字，把"61 个传感器读数"变成了"14 个舵机角度"，每秒 50 次，让一只鸭子站着走路、转弯，被推了还能调整。</p></div>
+<h2>第 1 单元小结</h2>
+<ul><li>RL = 智能体在环境里试错，最大化<strong>打折后的累计奖励</strong>（回报）。</li><li>γ 决定它看多远；小鸭 γ≈0.99，大约看 2 秒。</li><li>观测可能不完整；动作可以离散也可以连续。</li><li>探索与利用要平衡；小鸭的"探索噪声"会随训练变小。</li><li>两条路线：学策略、学价值；PPO 是两者结合的 actor-critic。</li><li>状态太多就用神经网络近似——这就是"深度"。</li></ul>
+<p>接下来是本单元的动手实验：用 PPO 训练一个月球着陆器。</p>`,
+quiz:[
+ {id:'u1-l6-q1', type:'mcq', q:'为什么小鸭不能用"表格"记录每个状态的价值？', options:['因为表格算得太慢','因为状态是 61 个实数，组合多到无法列举','因为动作是离散的','因为 γ 太大'], answer:1, explain:'连续的高维状态空间几乎有无穷多种可能，表格装不下，只能用神经网络去近似，并靠它的泛化能力处理没见过的状态。'},
+]},
+
+{ id:'u1-lab', title:'动手实验：PPO 训练月球着陆器', lab:true, lede:'用课程同款的 Stable-Baselines3 PPO，训练一艘飞船稳稳落在两面旗子中间。',
+html:`
+<p>这是 Hugging Face 课程第 1 单元的实验，按你电脑的设置改过：<strong>训练在 WSL（用 GPU 环境），观看在 Windows</strong>。每完成一步就勾上，进度会保存。</p>
+<h2>任务</h2>
+<p><strong>LunarLander-v3</strong>：控制飞船的 3 个引擎（加"什么都不做"共 4 个离散动作），让它平稳降落在停机坪上。观测是 8 个数：位置、速度、角度、角速度、两条腿是否着地。</p>
+<ul><li>平稳着陆：+100 到 +140；每条腿着地：+10；坠毁：−100</li><li>每帧开主引擎：−0.3（省油也要算）</li><li><strong>平均得分 ≥ 200 就算"解决"了</strong></li></ul>
+<div data-widget="lab"></div>
+<h2>超参数和你学过的概念对应</h2>
+<div class="tbl"><table><thead><tr><th>参数</th><th>值</th><th>对应的概念</th></tr></thead><tbody>
+<tr><td><code>n_envs</code></td><td class="num">16</td><td>同时跑 16 艘飞船收集经验——小鸭是 4096 只</td></tr>
+<tr><td><code>gamma</code></td><td class="num">0.999</td><td>折扣因子，视野约 1000 步：着陆的大奖励要等很久</td></tr>
+<tr><td><code>ent_coef</code></td><td class="num">0.01</td><td>熵奖励：鼓励策略保持一点随机性，也就是鼓励<strong>探索</strong></td></tr>
+<tr><td><code>n_steps</code></td><td class="num">1024</td><td>每个环境收集多少步再更新一次网络</td></tr>
+<tr><td><code>gae_lambda</code></td><td class="num">0.98</td><td>评论家估计"动作好坏"时往后看多远（第 6、8 单元会细讲）</td></tr>
+</tbody></table></div>`,
+quiz:[
+ {id:'u1-lab-q1', type:'open', q:'实验做完后：你的着陆器最后平均得了多少分？训练过程中的曲线（ep_rew_mean、ep_len_mean）和你小鸭训练的曲线有什么相似或不同的地方？',
+  rubric:'这是一道反思题，没有唯一答案。判断标准：学生报告了具体分数（≥200 表示解决）并做了至少一处有意义的对比（例如：都是奖励先低后升再趋平；ep_len 的含义不同——小鸭越长越好，着陆器早期很短是坠毁、中期变长可能是悬停不敢降落、后期适中；探索/熵下降类似等）。有分数且有一处合理对比即为正确；只有分数没有对比算部分正确。',
+  ref:'常见观察：两者奖励都是"先很差 → 快速上升 → 趋于平稳"。但<strong>回合长度</strong>的含义不同：小鸭回合越长越好（没摔倒）；着陆器早期回合很短（很快坠毁），中期可能变很长（学会悬停但不敢落地），最后回落到适中（学会果断降落）。'},
+]},
+]},
+
+{ id:'u2', title:'第 2 单元 · Q-Learning', short:'Q-Learning', soon:'价值函数、贝尔曼方程、时序差分；用一张 Q 表训练出冰湖和出租车游戏的智能体。' },
+{ id:'u3', title:'第 3 单元 · 深度 Q 网络（DQN）', short:'DQN', soon:'把 Q 表换成神经网络，玩 Atari 太空侵略者；经验回放和目标网络。' },
+{ id:'u4', title:'第 4 单元 · 策略梯度（PyTorch 手写）', short:'策略梯度', soon:'从零写 REINFORCE，直接优化策略——理解小鸭训练的数学基础。' },
+{ id:'u5', title:'第 5 单元 · Unity ML-Agents', short:'ML-Agents', soon:'在 3D 游戏引擎里训练智能体。' },
+{ id:'u6', title:'第 6 单元 · Actor-Critic 与机器人', short:'Actor-Critic', soon:'A2C 和优势函数；用机器人环境训练机械臂——和小鸭最接近的一课。' },
+{ id:'u7', title:'第 7 单元 · 多智能体对战', short:'多智能体', soon:'让两个智能体对抗训练（比如足球），自我对弈。' },
+{ id:'u8', title:'第 8 单元 · 从零实现 PPO', short:'PPO', soon:'亲手写出训练小鸭用的 PPO：裁剪目标、GAE；再用它玩 Doom。' },
+];
+
+// flat lesson list for paging / progress
+const LESSONS = COURSE.flatMap(u => (u.lessons || []).map(l => ({...l, unit:u})));
+const LAB_STEPS = [
+  {id:'s1', where:'wsl', t:'在 WSL 里建一个新项目并装好依赖', code:'mkdir -p ~/rlcourse && cd ~/rlcourse\nuv init --python 3.12 --no-readme\nuv add "gymnasium[box2d]" stable-baselines3 tensorboard', note:'如果 box2d 安装报错，是缺 swig：<code>sudo apt install swig</code> 后重试。也可以直接让 Claude 帮你搭。'},
+  {id:'s2', where:'wsl', t:'写训练脚本 train.py', code:'import gymnasium as gym\nfrom stable_baselines3 import PPO\nfrom stable_baselines3.common.env_util import make_vec_env\n\nenv = make_vec_env("LunarLander-v3", n_envs=16)\nmodel = PPO("MlpPolicy", env, n_steps=1024, batch_size=64, n_epochs=4,\n            gamma=0.999, gae_lambda=0.98, ent_coef=0.01,\n            verbose=1, tensorboard_log="tb")\nmodel.learn(total_timesteps=1_000_000)\nmodel.save("ppo-LunarLander-v3")'},
+  {id:'s3', where:'wsl', t:'开始训练（CPU 上大约 10–20 分钟）', code:'uv run python train.py', note:'盯住输出里的 <code>ep_rew_mean</code>：一开始是 −200 左右，慢慢爬过 0，最后接近或超过 200。'},
+  {id:'s4', where:'wsl', t:'评估：跑 10 局取平均分', code:'uv run python -c "\nimport gymnasium as gym\nfrom stable_baselines3 import PPO\nfrom stable_baselines3.common.evaluation import evaluate_policy\nm = PPO.load(\'ppo-LunarLander-v3\')\nmean, std = evaluate_policy(m, gym.make(\'LunarLander-v3\'), n_eval_episodes=10, deterministic=True)\nprint(f\'mean_reward={mean:.1f} +/- {std:.1f}\')"', note:'课程的及格线是 <code>mean − std ≥ 200</code>。'},
+  {id:'s5', where:'win', t:'在 Windows 上看它降落', code:'# 把模型复制到 Windows，再用可视化窗口播放\n# 这一步需要在 Windows 上装 gymnasium[box2d] + stable-baselines3（不需要 GPU）\n# 让 Claude 帮你把这一步配好，会复用 sim 目录的做法', note:'按你的约定：训练在 WSL，看效果在 Windows。'},
+  {id:'s6', where:'wsl', t:'（可选）上传到 Hugging Face Hub 排行榜', code:'# 课程原版用 package_to_hub 上传；上传是公开发布，做之前先确认', note:'上传前会问你确认——它会公开出现在你的 HF 账号下。'},
+];
+
+// =====================================================================
+// PROGRESS STORE: db when available (Claude can read it back), else localStorage
+// =====================================================================
+const LS_KEY = 'duck-rl-course-v1';
+const store = {
+  data: {done:{}, mcq:{}, open:{}, lab:{}, updated:0},
+  db: null, ref: null, writing: null, dirty: false, timer: 0,
+  loadLocal(){ try { const s = localStorage.getItem(LS_KEY); if (s) Object.assign(this.data, JSON.parse(s)); } catch(_){} },
+  saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(this.data)); } catch(_){} },
+  async attachDb(){
+    try {
+      const db = window.claude?.use ? await window.claude.use('db') : null;
+      if (!db) return;
+      this.db = db; this.ref = db.doc('progress/main');
+      const snap = await this.ref.get();
+      if (snap.exists){
+        const remote = snap.data();
+        if ((remote.updated || 0) >= (this.data.updated || 0)) this.data = Object.assign({done:{}, mcq:{}, open:{}, lab:{}}, JSON.parse(JSON.stringify(remote)));
+        else this.save();
+      } else if (this.data.updated) this.save();
+      $('#sync').textContent = '进度已同步到云端 · Claude 也能看到你的学习记录';
+      this.saveLocal(); render(true);
+    } catch(e){ /* keep local-only */ }
+  },
+  save(){
+    this.data.updated = Date.now();
+    this.saveLocal();
+    if (!this.ref) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 700);
+  },
+  async flush(){
+    if (this.writing){ this.dirty = true; return; }
+    this.writing = this.ref.set(JSON.parse(JSON.stringify(this.data))).catch(() => { $('#sync').textContent = '云端同步失败，进度暂存在本浏览器'; });
+    await this.writing; this.writing = null;
+    if (this.dirty){ this.dirty = false; this.flush(); }
+  },
+};
+
+// =====================================================================
+// CLAUDE SAMPLE (grading + tutor)
+// =====================================================================
+let sampleFn = undefined;           // undefined = not resolved yet, null = unavailable
+let sampleDenied = false;
+const samplePromise = (window.claude?.use ? window.claude.use('sample') : Promise.resolve(null))
+  .then(s => { sampleFn = s || null; render(true); return sampleFn; }).catch(() => { sampleFn = null; render(true); return null; });
+const aiReady = () => sampleFn && !sampleDenied;
+function aiErr(e){
+  console.warn('[sample]', e);
+  const code = e?.code || 'unknown';
+  if (['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){ sampleDenied = true; return `AI 功能在这里不可用（${code}），已切换到"看参考答案"模式。`; }
+  const MSG = {
+    cancelled: '',
+    rate_limited: '请求太频繁或额度用完了，等一会儿再试。',
+    session_expired: '登录已过期，请重新登录 claude.ai 后刷新页面。',
+    refused: 'Claude 拒绝回答这个输入，换个说法再试。',
+    empty_completion: 'Claude 没有返回内容，再试一次。',
+    prompt_too_large: '内容太长了，删短一点再试。',
+    invalid_request: '页面发出的请求有问题（页面的 bug），请把这条提示告诉 Claude Code。',
+    upstream_error: '连接 Claude 时出错，稍后再试。',
+  };
+  return (MSG[code] ?? '出错了，稍后再试。') + (code !== 'cancelled' ? `［错误代码：${code}${e?.message ? ' · ' + String(e.message).slice(0, 120) : ''}］` : '');
+}
+// Pull the first {...} object out of a free-form reply; null when there is none.
+function parseVerdict(text){
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(text.slice(a, b + 1)); } catch(_){ return null; }
+}
+function lessonText(lesson){
+  const d = document.createElement('div'); d.innerHTML = lesson.html;
+  d.querySelectorAll('svg,[data-widget]').forEach(n => n.remove());
+  return d.textContent.replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 6000);
+}
+const LEARNER = '学习者背景：正在自学 Hugging Face Deep RL Course；自己在 RTX 4090 上用 PPO（mjlab + rsl_rl，4096 个并行环境，6000 轮）训练过 Pollen Robotics 的 Microduck 小鸭机器人走路：观测 61 维、动作 14 维（舵机目标角度）、每步 20 ms，奖励包括跟上速度/转向指令、身体直立、抬脚时长、动作抖动惩罚等，训练中有课程学习（难度逐步加大）和域随机化。用中文交流。';
+
+// =====================================================================
+// RENDER
+// =====================================================================
+let current = null;
+function route(){ const h = (location.hash || '').slice(1); return LESSONS.find(l => l.id === h) ? h : (h === 'home' || !h ? 'home' : 'home'); }
+
+function renderNav(){
+  const doneN = LESSONS.filter(l => store.data.done[l.id]).length;
+  $('#ov-n').textContent = `${doneN} / ${LESSONS.length} 课`;
+  $('#ov-bar').style.width = (doneN / LESSONS.length * 100) + '%';
+  $('#nav').innerHTML = `<div class="unit"><ul><li><a href="#home" ${current === 'home' ? 'aria-current="page"' : ''}><span class="dot"></span>课程首页</a></li></ul></div>` +
+    COURSE.map(u => {
+      if (!u.lessons) return `<div class="unit locked"><h3>${esc(u.title)}</h3><div class="soon">${esc(u.soon)}</div></div>`;
+      const d = u.lessons.filter(l => store.data.done[l.id]).length;
+      return `<div class="unit"><h3>${esc(u.title)}<b class="num">${d}/${u.lessons.length}</b></h3><ul>` + u.lessons.map(l =>
+        `<li><a href="#${l.id}" class="${store.data.done[l.id] ? 'done' : ''}" ${current === l.id ? 'aria-current="page"' : ''}><span class="dot">✓</span><span>${esc(l.title)}</span>${l.lab ? '<span class="tag">实验</span>' : ''}</a></li>`).join('') + '</ul></div>';
+    }).join('');
+}
+
+function renderHome(){
+  const next = LESSONS.find(l => !store.data.done[l.id]) || LESSONS[LESSONS.length - 1];
+  const answered = Object.keys(store.data.mcq).length + Object.keys(store.data.open).length;
+  $('#page').innerHTML = `
+    <div class="crumb">课程首页</div>
+    <h1>用你自己的小鸭子，学会深度强化学习</h1>
+    <p class="lede">跟着 Hugging Face Deep RL Course 的顺序走。每一课都用你亲手训练过的 Microduck 来举例；每课末尾有测验——选择题当场判对错，开放题由 Claude 批改并追问。</p>
+    <div class="donebar"><p>${next ? `接着学：<strong>${esc(next.title)}</strong>（${esc(next.unit.short)}）` : ''}<br><span class="num">已完成 ${LESSONS.filter(l => store.data.done[l.id]).length} 课 · 答过 ${answered} 道题</span></p><a class="btn accent" href="#${next.id}" style="text-decoration:none">${LESSONS.some(l => store.data.done[l.id]) ? '继续学习' : '开始第 1 课'}</a></div>
+    <div class="prose">
+      <h2>怎么用这门课</h2>
+      <ul>
+        <li><strong>读</strong>：每课 10–15 分钟。橙色框是"联系你的小鸭"，绿色框是要点。</li>
+        <li><strong>玩</strong>：文中有可交互的小部件——调折扣因子、玩投喂器、给小鸭放狐狸。</li>
+        <li><strong>答</strong>：开放题写你自己的理解就行，Claude 会批改并指出漏了什么。答错没关系。</li>
+        <li><strong>问</strong>：每课底部有"问助教"，读不懂的地方随时问。</li>
+        <li><strong>做</strong>：每个单元一个动手实验，训练在 WSL，看效果在 Windows。</li>
+      </ul>
+      <h2>课程地图</h2>
+    </div>
+    ${COURSE.map(u => `<div class="unitcard"><h3>${esc(u.title)}</h3><p>${u.lessons ? `${u.lessons.length} 课（含实验）· 已完成 ${u.lessons.filter(l => store.data.done[l.id]).length}` : esc(u.soon) + ' <em>——学到这里时解锁</em>'}</p></div>`).join('')}
+    <p class="crumb" style="margin-top:20px">原课程：<a href="https://huggingface.co/learn/deep-rl-course" target="_blank" rel="noopener">huggingface.co/learn/deep-rl-course</a></p>`;
+}
+
+function renderLesson(id){
+  const l = LESSONS.find(x => x.id === id), i = LESSONS.indexOf(l);
+  const prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  $('#page').innerHTML = `
+    <div class="crumb">${esc(l.unit.title)} · 第 ${l.unit.lessons.indexOf(l) + 1} / ${l.unit.lessons.length} 课</div>
+    <h1>${esc(l.title)}</h1>
+    <p class="lede">${esc(l.lede)}</p>
+    <article class="prose">${l.html}</article>
+    ${l.quiz?.length ? `<section class="quiz" aria-label="测验"><h2>小测验</h2>${l.quiz.map((q, k) => quizHTML(q, k)).join('')}</section>` : ''}
+    <div class="donebar"><p>${store.data.done[l.id] ? '✓ 这一课已完成。' : '读完、做完测验后，标记为完成。'}</p><button class="btn ${store.data.done[l.id] ? 'ghost' : 'accent'}" id="mark">${store.data.done[l.id] ? '标记为未完成' : '标记完成'}</button></div>
+    ${tutorHTML(l)}
+    <nav class="pager" aria-label="翻页">${prev ? `<a href="#${prev.id}"><small>上一课</small>${esc(prev.title)}</a>` : ''}${next ? `<a class="next" href="#${next.id}"><small>下一课</small>${esc(next.title)}</a>` : `<a class="next" href="#home"><small>本单元结束</small>回到首页</a>`}</nav>`;
+  mountWidgets(l);
+  bindQuiz(l);
+  bindTutor(l);
+  $('#mark').onclick = () => {
+    store.data.done[l.id] = !store.data.done[l.id]; store.save();
+    if (store.data.done[l.id]) toast(next ? '完成！下一课：' + next.title : '第 1 单元全部完成 🎉');
+    render(true);
+  };
+}
+
+function render(keepScroll){
+  current = route();
+  renderNav();
+  const y = scrollY;
+  if (current === 'home') renderHome(); else renderLesson(current);
+  if (keepScroll) scrollTo(0, y);
+}
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); $('#nav').dataset.open = 'false'; $('#navtoggle').setAttribute('aria-expanded', 'false'); });
+$('#navtoggle').onclick = () => { const n = $('#nav'), o = n.dataset.open !== 'true'; n.dataset.open = String(o); $('#navtoggle').setAttribute('aria-expanded', String(o)); };
+
+// =====================================================================
+// QUIZ
+// =====================================================================
+function quizHTML(q, k){
+  if (q.type === 'mcq'){
+    const a = store.data.mcq[q.id];
+    return `<div class="q" data-q="${q.id}"><div class="qh"><span class="qn">Q${k + 1}</span><span class="qt">${esc(q.q)}</span><span class="kind">选择题</span></div>
+      <div class="opts">${q.options.map((o, j) => `<button class="opt ${a != null ? (j === q.answer ? 'right' : j === a ? 'wrong' : '') : ''}" data-j="${j}" ${a != null ? 'disabled' : ''}><span class="l">${'ABCD'[j]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+      ${a != null ? `<div class="explain">${a === q.answer ? '✓ 答对了。' : '✗ 正确答案是 ' + 'ABCD'[q.answer] + '。'}${esc(q.explain)}</div><div class="qa"><button class="btn ghost" data-retry>重新作答</button></div>` : ''}</div>`;
+  }
+  const a = store.data.open[q.id] || {};
+  const ai = aiReady(), pending = sampleFn === undefined;
+  return `<div class="q" data-q="${q.id}"><div class="qh"><span class="qn">Q${k + 1}</span><span class="qt">${esc(q.q)}</span><span class="kind">开放题</span></div>
+    <textarea id="ans-${q.id}" placeholder="写下你的理解，不用怕错……">${esc(a.text || '')}</textarea>
+    <div class="qa">${ai ? `<button class="btn" data-grade>请 Claude 批改</button>` : pending ? `<button class="btn" disabled>正在连接 Claude…</button>` : `<button class="btn" data-save>保存我的回答</button>`}<span class="hint" data-status>${ai ? '会用你的 Claude 额度；第一次会请你授权。' : pending ? '' : '这里用不了 AI 批改，写完后展开下面的参考要点自己对照。'}</span></div>
+    ${a.verdict ? verdictHTML(a) : ''}
+    <details class="ref"><summary>参考要点</summary><p>${q.ref}</p></details></div>`;
+}
+const VNAME = {correct:'✓ 答得好', partial:'◐ 答对了一部分', incorrect:'✗ 还没抓到关键'};
+function verdictHTML(a){ return `<div class="verdict ${esc(a.verdict)}"><span class="vh">${VNAME[a.verdict] || ''}</span>${esc(a.feedback || '')}${a.followup ? `<span class="fu">追问：${esc(a.followup)}</span>` : ''}</div>`; }
+
+function bindQuiz(lesson){
+  lesson.quiz?.forEach(q => {
+    const box = document.querySelector(`[data-q="${q.id}"]`); if (!box) return;
+    if (q.type === 'mcq'){
+      box.querySelectorAll('.opt').forEach(b => b.onclick = () => { store.data.mcq[q.id] = +b.dataset.j; store.save(); rerenderQ(lesson, q); });
+      const r = box.querySelector('[data-retry]'); if (r) r.onclick = () => { delete store.data.mcq[q.id]; store.save(); rerenderQ(lesson, q); };
+      return;
+    }
+    const ta = box.querySelector('textarea');
+    let draftT; ta.addEventListener('input', () => { clearTimeout(draftT); draftT = setTimeout(() => { store.data.open[q.id] = {...(store.data.open[q.id] || {}), text: ta.value}; store.save(); }, 800); });
+    const sv = box.querySelector('[data-save]');
+    if (sv) sv.onclick = () => { store.data.open[q.id] = {...(store.data.open[q.id] || {}), text: ta.value, ts: Date.now()}; store.save(); box.querySelector('details').open = true; toast('已保存。展开"参考要点"对照一下。'); };
+    const gb = box.querySelector('[data-grade]');
+    if (gb) gb.onclick = async () => {
+      const text = ta.value.trim(), st = box.querySelector('[data-status]');
+      if (text.length < 4){ st.textContent = '先写几句你的想法再提交。'; return; }
+      gb.disabled = true; st.textContent = 'Claude 正在批改……（首次需要授权，可能要十几秒）';
+      const prompt = `你是一位耐心的强化学习助教，正在批改学生的开放题。\n${LEARNER}\n\n本课内容（节选）：\n${lessonText(lesson).slice(0, 3500)}\n\n题目：${q.q}\n\n评分标准（学生看不到）：${q.rubric}\n\n学生的回答：\n"""${text}"""\n\n请只输出一个 JSON 对象，不要其他文字：{"verdict":"correct"|"partial"|"incorrect","feedback":"用中文，2-4 句：先肯定答对的部分，再指出遗漏或误解，尽量联系他训练的小鸭。不要直接照抄评分标准。","followup":"一个能帮他想得更深的追问（中文，一句话）；答得很好也给一个延伸问题"}`;
+      let streamed = false;
+      try {
+        // Plain sample + our own JSON extraction: a reply with stray text around the JSON
+        // still grades, and a reply with no JSON at all is shown as-is instead of failing.
+        const {text: reply} = await sampleFn(prompt, {modelTier:'default', onText: () => { if (!streamed){ streamed = true; st.textContent = 'Claude 正在写评语……'; } }});
+        const r = parseVerdict(reply);
+        const v = ['correct','partial','incorrect'].includes(r?.verdict) ? r.verdict : 'partial';
+        store.data.open[q.id] = r
+          ? {text, verdict: v, feedback: String(r.feedback || ''), followup: String(r.followup || ''), ts: Date.now()}
+          : {text, verdict: 'partial', feedback: reply.trim().slice(0, 1200), followup: '', ts: Date.now()};
+        store.save(); rerenderQ(lesson, q);
+      } catch(e){
+        const m = aiErr(e); gb.disabled = false; st.textContent = m;
+        if (sampleDenied) rerenderQ(lesson, q);
+      }
+    };
+  });
+}
+function rerenderQ(lesson, q){
+  const box = document.querySelector(`[data-q="${q.id}"]`), k = lesson.quiz.indexOf(q);
+  const tmp = document.createElement('div'); tmp.innerHTML = quizHTML(q, k);
+  box.replaceWith(tmp.firstElementChild);
+  bindQuiz({...lesson, quiz:[q]});   // rebind only this question, keeping the lesson for the grading prompt
+}
+
+// =====================================================================
+// TUTOR CHAT
+// =====================================================================
+const chats = {};
+function tutorHTML(l){
+  if (sampleFn === null || sampleDenied) return '';
+  const chips = l.lab ? ['box2d 装不上怎么办？','ep_rew_mean 一直是负数正常吗？','ent_coef 调大会怎样？'] : ['用更简单的话再讲一遍','举一个小鸭以外的例子','这和我训练小鸭有什么关系？'];
+  return `<section class="tutor" aria-label="问助教"><header><b>问助教</b><span>${sampleFn === undefined ? '正在连接 Claude…' : '关于这一课，随便问'}</span></header>
+    <div class="msgs" id="msgs"></div>
+    <div class="chips">${chips.map(c => `<button class="chip">${esc(c)}</button>`).join('')}</div>
+    <form class="composer" id="composer"><textarea id="tutor-input" placeholder="比如：为什么 γ 不能等于 1？" rows="1"></textarea><button class="btn" id="tutor-send" ${sampleFn ? '' : 'disabled'}>发送</button></form></section>`;
+}
+function bindTutor(l){
+  const form = $('#composer'); if (!form) return;
+  const msgs = $('#msgs'), input = $('#tutor-input'), send = $('#tutor-send');
+  const turns = chats[l.id] || (chats[l.id] = []);
+  let ctl = null;
+  const draw = () => { msgs.innerHTML = turns.length ? '' : '<div class="msg sys">回答会用你的 Claude 额度，第一次会请你授权。</div>'; turns.forEach(t => { const d = document.createElement('div'); d.className = 'msg ' + (t.role === 'user' ? 'u' : 'a'); d.textContent = t.content; msgs.appendChild(d); }); msgs.scrollTop = msgs.scrollHeight; };
+  draw();
+  const ask = async text => {
+    if (!sampleFn || !text.trim()) return;
+    if (ctl){ ctl.abort(); return; }
+    turns.push({role:'user', content:text.trim()}); input.value = ''; draw();
+    const bubble = document.createElement('div'); bubble.className = 'msg a'; bubble.textContent = '思考中……'; msgs.appendChild(bubble); msgs.scrollTop = msgs.scrollHeight;
+    ctl = new AbortController(); send.textContent = '停止';
+    const rules = `你是这门课的助教。${LEARNER}\n规则：用中文、简洁（一般不超过 200 字）、口语化；多用他训练小鸭的经历举例；不用 Markdown 标题和表格，可以用简短的分点；如果问题超出本课，简单回答并说明后面哪个单元会细讲。\n\n本课《${l.title}》内容：\n${lessonText(l)}`;
+    const recent = turns.slice(-10);
+    try {
+      const {text: ans} = await sampleFn([{role:'user', content: rules}, ...recent], {cache:false, signal: ctl.signal, onText: ({text}) => { bubble.textContent = text; msgs.scrollTop = msgs.scrollHeight; }});
+      turns.push({role:'assistant', content: ans});
+    } catch(e){
+      const m = aiErr(e);
+      if (e?.text){ turns.push({role:'assistant', content: e.text}); }
+      else turns.pop();
+      if (m) toast(m);
+      if (sampleDenied){ render(true); return; }
+    } finally { ctl = null; send.textContent = '发送'; draw(); }
+  };
+  form.onsubmit = e => { e.preventDefault(); ask(input.value); };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); ask(input.value); } });
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => ask(c.textContent));
+}
+
+// =====================================================================
+// WIDGETS
+// =====================================================================
+function mountWidgets(l){
+  document.querySelectorAll('[data-widget]').forEach(el => ({gamma: wGamma, bandit: wBandit, grid: wGrid, lab: wLab})[el.dataset.widget]?.(el, l));
+}
+
+function wGamma(el){
+  const SEQS = {steady:{name:'小鸭每步 +1', r:Array(12).fill(1)}, late:{name:'最后才有大奖（着陆 +10）', r:[0,0,0,0,0,0,0,0,0,0,0,10]}, fall:{name:'先 +1，第 6 步摔倒 −5', r:[1,1,1,1,1,-5,0,0,0,0,0,0]}};
+  let key = 'steady', g = 0.9;
+  el.className = 'widget';
+  el.innerHTML = `<div class="wt">互动 · 折扣因子</div><p class="wh">柱子高度 = 这一步的奖励在回报里"还值多少"（即 γᵏ × 奖励）。</p>
+    <div class="ctrls"><label for="g-range">γ = <b class="num" id="g-val">0.90</b></label><input type="range" id="g-range" min="0" max="1" step="0.01" value="0.9">
+    <div class="seg" id="g-seq" role="group" aria-label="奖励序列">${Object.entries(SEQS).map(([k, s]) => `<button data-k="${k}" class="${k === key ? 'on' : ''}">${s.name}</button>`).join('')}</div></div>
+    <div class="bars" id="g-bars"></div><div class="axis" id="g-axis"></div>
+    <div class="result" id="g-res"></div>`;
+  const draw = () => {
+    const r = SEQS[key].r, w = r.map((x, k) => Math.pow(g, k) * x), m = Math.max(1, ...r.map(Math.abs));
+    $('#g-val', el).textContent = g.toFixed(2);
+    $('#g-bars', el).innerHTML = w.map((v, k) => `<div class="b ${v < 0 ? 'neg' : ''}" title="第 ${k + 1} 步：${r[k]} × γ^${k} = ${v.toFixed(3)}"><span>${Math.abs(v) >= .005 ? v.toFixed(2) : ''}</span><i style="height:${Math.abs(v) / m * 90}px"></i></div>`).join('');
+    $('#g-axis', el).innerHTML = r.map((_, k) => `<span>${k + 1}</span>`).join('');
+    const G = w.reduce((a, b) => a + b, 0), raw = r.reduce((a, b) => a + b, 0);
+    $('#g-res', el).innerHTML = `回报 G₀ = <b>${G.toFixed(2)}</b>　<span style="color:var(--muted)">（不打折的总和是 ${raw}；有效视野 ≈ ${g >= .999 ? '∞' : (1 / (1 - g)).toFixed(1)} 步）</span>`;
+  };
+  $('#g-range', el).oninput = e => { g = +e.target.value; draw(); };
+  $('#g-seq', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; key = b.dataset.k; el.querySelectorAll('#g-seq button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  draw();
+}
+
+function wBandit(el){
+  const N = 30;
+  let p, pulls, you, auto;
+  const reset = () => { const ps = [0.25, 0.5, 0.75].sort(() => Math.random() - .5); p = ps; pulls = [[0,0],[0,0],[0,0]]; you = {n:0, got:0}; auto = null; draw(); };
+  el.className = 'widget';
+  const draw = () => {
+    const over = you.n >= N;
+    el.innerHTML = `<div class="wt">互动 · 多臂老虎机</div><p class="wh">点投喂器按一次。剩余 <b class="num">${N - you.n}</b> 次，已拿到 <b class="num">${you.got}</b> 块面包。</p>
+      <div class="feeders">${['甲','乙','丙'].map((n, i) => `<button class="feeder" data-i="${i}" ${over ? 'disabled' : ''}><span class="fn">投喂器 ${n}</span><span class="fs">按了 ${pulls[i][0]} 次 · 出 ${pulls[i][1]} 块</span><span class="fs">平均 ${pulls[i][0] ? (pulls[i][1] / pulls[i][0]).toFixed(2) : '—'}</span><span class="fp">${over ? '真实概率 ' + p[i] : ''}</span></button>`).join('')}</div>
+      <div class="ctrls"><button class="btn ghost" id="b-reset">重新开始（概率会重新打乱）</button><button class="btn" id="b-auto">让 ε-贪心（ε=0.1）也玩 30 次</button></div>
+      <div class="result" id="b-res">${over ? `你拿到 <b>${you.got}</b> 块。如果一开始就知道最好的那个，期望能拿 ${(N * Math.max(...p)).toFixed(1)} 块。` : ''}${auto ? `<br>ε-贪心 拿到 <b>${auto.got}</b> 块（它按最好的那个 ${auto.best} 次）。` : ''}</div>`;
+    el.querySelectorAll('.feeder').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, hit = Math.random() < p[i];
+      pulls[i][0]++; pulls[i][1] += hit; you.n++; you.got += hit; draw();
+      const nb = el.querySelector(`.feeder[data-i="${i}"]`); nb?.classList.add(hit ? 'flash-good' : 'flash-bad');
+    });
+    $('#b-reset', el).onclick = reset;
+    $('#b-auto', el).onclick = () => {
+      const q = [[0,0],[0,0],[0,0]]; let got = 0, best = 0; const bi = p.indexOf(Math.max(...p));
+      for (let t = 0; t < N; t++){
+        let i;
+        if (t < 3) i = t; else if (Math.random() < .1) i = Math.floor(Math.random() * 3);
+        else { const avg = q.map(x => x[0] ? x[1] / x[0] : 0); i = avg.indexOf(Math.max(...avg)); }
+        const hit = Math.random() < p[i]; q[i][0]++; q[i][1] += hit; got += hit; if (i === bi) best++;
+      }
+      auto = {got, best}; draw();
+    };
+  };
+  reset();
+}
+
+function wGrid(el){
+  const W = 5, H = 5, GOAL = [0, 4], START = [4, 0];
+  const foxes = new Set(['1,2', '2,3', '3,1']);
+  let mode = 'value';
+  el.className = 'widget';
+  const solve = () => {
+    const V = Array.from({length: H}, () => Array(W).fill(0)), g = .9;
+    const term = (r, c) => (r === GOAL[0] && c === GOAL[1]) || foxes.has(r + ',' + c);
+    const rew = (r, c) => (r === GOAL[0] && c === GOAL[1]) ? 10 : foxes.has(r + ',' + c) ? -10 : -0.1;
+    const moves = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (let it = 0; it < 200; it++){
+      let d = 0;
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++){
+        if (term(r, c)) continue;
+        let best = -Infinity;
+        for (const [dr, dc] of moves){ const nr = Math.min(H - 1, Math.max(0, r + dr)), nc = Math.min(W - 1, Math.max(0, c + dc)); const v = rew(nr, nc) + (term(nr, nc) ? 0 : g * V[nr][nc]); if (v > best) best = v; }
+        d = Math.max(d, Math.abs(best - V[r][c])); V[r][c] = best;
+      }
+      if (d < 1e-6) break;
+    }
+    const pol = V.map((row, r) => row.map((_, c) => {
+      if (term(r, c)) return null;
+      let best = -Infinity, arrow = '';
+      [['↑',-1,0],['↓',1,0],['←',0,-1],['→',0,1]].forEach(([a, dr, dc]) => { const nr = Math.min(H - 1, Math.max(0, r + dr)), nc = Math.min(W - 1, Math.max(0, c + dc)); if (nr === r && nc === c) return; const v = rew(nr, nc) + (term(nr, nc) ? 0 : g * V[nr][nc]); if (v > best){ best = v; arrow = a; } });
+      return arrow;
+    }));
+    return {V, pol};
+  };
+  const draw = () => {
+    const {V, pol} = solve();
+    const vals = V.flat().filter((_, i) => { const r = Math.floor(i / W), c = i % W; return !(r === GOAL[0] && c === GOAL[1]) && !foxes.has(r + ',' + c); });
+    const vmax = Math.max(...vals, .01), vmin = Math.min(...vals, -.01);
+    // path from start following policy
+    const path = new Set(); let [r, c] = START; for (let k = 0; k < 25; k++){ path.add(r + ',' + c); const a = pol[r][c]; if (!a) break; if (a === '↑') r--; else if (a === '↓') r++; else if (a === '←') c--; else c++; if ((r === GOAL[0] && c === GOAL[1]) || foxes.has(r + ',' + c)) break; }
+    let cells = '';
+    for (let rr = 0; rr < H; rr++) for (let cc = 0; cc < W; cc++){
+      const k = rr + ',' + cc, isGoal = rr === GOAL[0] && cc === GOAL[1], isFox = foxes.has(k), isStart = rr === START[0] && cc === START[1];
+      let bg = 'var(--bg)', inner = '';
+      if (isGoal){ bg = 'var(--teal)'; inner = '<span class="ic" aria-hidden="true">💧</span>'; }
+      else if (isFox){ bg = 'var(--bad-soft)'; inner = '<span class="ic" aria-hidden="true">🦊</span>'; }
+      else {
+        const v = V[rr][cc];
+        const t = v >= 0 ? v / vmax : v / Math.abs(vmin);
+        bg = v >= 0 ? `color-mix(in oklab, var(--teal) ${Math.round(t * 55)}%, var(--bg))` : `color-mix(in oklab, var(--bad) ${Math.round(-t * 45)}%, var(--bg))`;
+        inner = mode === 'value' ? `<span class="num">${v.toFixed(1)}</span>` : `<span style="font-size:18px">${pol[rr][cc]}</span>`;
+        if (isStart) inner = `<span class="ic" aria-hidden="true">🦆</span>`;
+      }
+      const label = isGoal ? '池塘 +10' : isFox ? '狐狸 −10，点击移除' : isStart ? `小鸭起点，价值 ${V[rr][cc].toFixed(2)}` : `价值 ${V[rr][cc].toFixed(2)}，点击放狐狸`;
+      cells += `<button class="cell" data-k="${k}" style="background:${bg};${path.has(k) && !isGoal ? 'outline:2px solid var(--accent);outline-offset:-3px;' : ''}" aria-label="${label}" title="${label}" ${isGoal || isStart ? 'disabled' : ''}>${inner}</button>`;
+    }
+    el.innerHTML = `<div class="wt">互动 · 价值与策略</div>
+      <div class="ctrls"><div class="seg" id="gw-mode" role="group" aria-label="显示">${[['value','显示价值 V(s)'],['policy','显示策略 π(s)']].map(([m, n]) => `<button data-m="${m}" class="${m === mode ? 'on' : ''}">${n}</button>`).join('')}</div><button class="btn ghost" id="gw-reset">恢复默认狐狸</button></div>
+      <div class="grid" style="grid-template-columns:repeat(${W},1fr)">${cells}</div>
+      <div class="legend"><span>🦆 起点</span><span>💧 池塘 +10</span><span>🦊 狐狸 −10</span><span>每步 −0.1 · γ = 0.9</span><span style="color:var(--accent)">橙框 = 从起点出发的最优路线</span></div>`;
+    el.querySelectorAll('.cell:not(:disabled)').forEach(b => b.onclick = () => { const k = b.dataset.k; foxes.has(k) ? foxes.delete(k) : foxes.add(k); draw(); });
+    $('#gw-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; draw(); };
+    $('#gw-reset', el).onclick = () => { foxes.clear(); ['1,2','2,3','3,1'].forEach(k => foxes.add(k)); draw(); };
+  };
+  draw();
+}
+
+function wLab(el){
+  el.innerHTML = `<h2>步骤</h2><ol class="steps">${LAB_STEPS.map(s => {
+    const on = !!store.data.lab[s.id];
+    return `<li class="step ${on ? 'done' : ''}"><input type="checkbox" id="lab-${s.id}" ${on ? 'checked' : ''} aria-label="完成：${esc(s.t)}"><div class="sb"><div class="st"><span class="where ${s.where}">${s.where === 'wsl' ? 'WSL' : 'Windows'}</span>${esc(s.t)}</div>${s.note ? `<div style="font-size:14px;color:var(--ink2)">${s.note}</div>` : ''}<pre><code>${esc(s.code)}</code></pre><button class="btn ghost" data-copy="${s.id}" style="margin-top:8px;padding:4px 10px;font-size:12.5px">复制命令</button></div></li>`;
+  }).join('')}</ol>`;
+  LAB_STEPS.forEach(s => {
+    $('#lab-' + s.id, el).onchange = e => { store.data.lab[s.id] = e.target.checked; store.save(); e.target.closest('.step').classList.toggle('done', e.target.checked); if (LAB_STEPS.every(x => store.data.lab[x.id])) toast('实验全部完成！去回答下面的反思题吧。'); };
+    el.querySelector(`[data-copy="${s.id}"]`).onclick = async ev => {
+      try { await navigator.clipboard.writeText(s.code); toast('已复制'); }
+      catch(_){ const pre = ev.target.previousElementSibling; const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); toast('已选中，按 Ctrl+C 复制'); }
+    };
+  });
+}
+
+// =====================================================================
+// BOOT
+// =====================================================================
+store.loadLocal();
+render();
+store.attachDb();
+})();
+</script>
+
+</html>

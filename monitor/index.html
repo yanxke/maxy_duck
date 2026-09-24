@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小鸭训练台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F3F6F5; --surface:#FFFFFF; --ink:#16201F; --ink2:#4E5B5A; --muted:#7C8886;
+  --grid:#E7ECEA; --line:#D8E0DD; --accent:#E9791C; --accent-soft:#FCE9D8;
+  --series:#2a78d6; --series-faint:rgba(42,120,214,.22); --pos:#2a78d6; --neg:#e34948;
+  --good:#1f8a4c; --good-soft:#DDF1E5; --warn:#B87700; --warn-soft:#FBEFD2; --bad:#C93434; --bad-soft:#F9DEDE;
+  --display:"ZCOOL KuaiLe","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0E1413; --surface:#161D1C; --ink:#E8EEEC; --ink2:#B3BFBC; --muted:#83908D;
+    --grid:#232E2C; --line:#2C3836; --accent:#F28A30; --accent-soft:#3A2717;
+    --series:#3987e5; --series-faint:rgba(57,135,229,.28); --pos:#3987e5; --neg:#e66767;
+    --good:#4CC27E; --good-soft:#15301F; --warn:#E0A526; --warn-soft:#352A10; --bad:#EE6B6B; --bad-soft:#3A1818;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0E1413; --surface:#161D1C; --ink:#E8EEEC; --ink2:#B3BFBC; --muted:#83908D;
+  --grid:#232E2C; --line:#2C3836; --accent:#F28A30; --accent-soft:#3A2717;
+  --series:#3987e5; --series-faint:rgba(57,135,229,.28); --pos:#3987e5; --neg:#e66767;
+  --good:#4CC27E; --good-soft:#15301F; --warn:#E0A526; --warn-soft:#352A10; --bad:#EE6B6B; --bad-soft:#3A1818;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:22px 48px;display:flex;flex-direction:column;gap:16px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,4vw,38px);line-height:1.1;margin:0}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:4px 12px;font-weight:500;font-size:13px}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.run{background:var(--good-soft);color:var(--good)} .pill.run i{animation:pulse 1.6s infinite}
+.pill.done{background:var(--accent-soft);color:var(--accent)}
+.pill.err{background:var(--bad-soft);color:var(--bad)}
+.pill.wait{background:var(--warn-soft);color:var(--warn)}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.pill.run i{animation:none}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.progress{display:flex;flex-direction:column;gap:10px}
+.progress .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;align-items:baseline}
+.progress .big{font-size:26px;font-weight:600}
+.progress .big small{font-size:14px;color:var(--muted);font-weight:400}
+.bar{height:10px;border-radius:999px;background:var(--grid);overflow:hidden;position:relative}
+.bar b{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:999px;transition:width .6s}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--surface)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--ink2);font-size:13px}
+.meta b{font-weight:500;color:var(--ink)}
+
+.stage{display:flex;gap:14px;align-items:flex-start;border-left:4px solid var(--accent)}
+.stage .steps{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.stage .steps span{font-size:12px;padding:2px 10px;border-radius:999px;background:var(--grid);color:var(--muted)}
+.stage .steps span.on{background:var(--accent);color:#fff}
+.stage .steps span.past{background:var(--accent-soft);color:var(--accent)}
+.stage h2{margin:0;font-size:17px}
+.stage p{margin:2px 0 0;color:var(--ink2);max-width:75ch}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:820px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile{display:flex;flex-direction:column;gap:2px}
+.tile .k{color:var(--muted);font-size:12.5px}
+.tile .v{font-size:24px;font-weight:600;line-height:1.25}
+.tile .v small{font-size:13px;font-weight:400;color:var(--muted);margin-left:3px}
+.tile .d{font-size:12px;color:var(--muted)}
+.tile .d.up{color:var(--good)} .tile .d.down{color:var(--bad)}
+
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
+.sec h3{margin:0;font-size:16px}
+.sec .hint{color:var(--muted);font-size:12.5px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--ink2);font:12.5px var(--body);padding:4px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--surface)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+.charts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:980px){.charts{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.charts{grid-template-columns:1fr}}
+.chart{position:relative;padding:12px 12px 8px}
+.chart .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.chart .t b{font-weight:500;font-size:13.5px}
+.chart .t .cur{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.chart .why{color:var(--muted);font-size:12px;line-height:1.45;margin:1px 0 4px;min-height:2.9em}
+.chart svg{display:block;width:100%;height:150px;overflow:visible}
+.chart svg text{font:10.5px var(--mono);fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font:12px/1.45 var(--mono);padding:5px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);display:none;z-index:2}
+
+.bottom{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
+@media (max-width:860px){.bottom{grid-template-columns:1fr}}
+.terms{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.term{display:grid;grid-template-columns:minmax(120px,11em) 1fr 4.6em;gap:10px;align-items:center;font-size:12.5px}
+.term .n{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term .n em{font-style:normal;color:var(--muted);font-family:var(--mono);font-size:11px;margin-left:4px}
+.term .track{position:relative;height:14px}
+.term .track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.term .track i{position:absolute;top:1px;height:12px;border-radius:0 4px 4px 0}
+.term .track i.neg{border-radius:4px 0 0 4px}
+.term .val{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:10px;border-radius:2px;display:inline-block}
+
+.cks{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:430px;overflow:auto}
+.ck{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:8px}
+.ck .l{display:flex;flex-direction:column}
+.ck .l b{font-weight:500}
+.ck .l span{color:var(--muted);font-size:12px}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;font:500 13px var(--body);padding:5px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:hover{filter:brightness(1.06)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+.note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+.err{white-space:pre-wrap;font:12px var(--mono);color:var(--bad);background:var(--bad-soft);border-radius:8px;padding:10px;max-height:220px;overflow:auto}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <h1>小鸭<span>训练台</span></h1>
+      <div class="sub">任务 <span class="num">Mjlab-Velocity-Flat-MicroDuck</span> · 运行 <span class="num" id="run">—</span> · 4096 只鸭子并行</div>
+    </div>
+    <span class="pill wait" id="status"><i></i><span>连接中…</span></span>
+  </header>
+
+  <section class="card progress" aria-label="训练进度">
+    <div class="row">
+      <div class="big num" id="iter">— <small>/ —</small></div>
+      <div class="meta">
+        <span>已用 <b class="num" id="elapsed">—</b></span>
+        <span>预计剩余 <b class="num" id="eta">—</b></span>
+        <span>每轮 <b class="num" id="itime">—</b></span>
+        <span>GPU <b class="num" id="gpu">—</b></span>
+      </div>
+    </div>
+    <div class="bar" id="bar"><b style="width:0"></b></div>
+    <div class="meta" id="barnote">竖线是检查点：每 250 轮存一次，可以拿到仿真器里试。</div>
+  </section>
+
+  <section class="card stage" id="stagebox">
+    <div>
+      <h2 id="stage-h">正在读取日志…</h2>
+      <p id="stage-p"></p>
+      <div class="steps" id="stage-steps"></div>
+    </div>
+  </section>
+
+  <section class="tiles">
+    <div class="card tile"><span class="k">平均能坚持</span><span class="v num" id="t-ep">—</span><span class="d" id="t-ep-d"></span></div>
+    <div class="card tile"><span class="k">平均奖励（每回合总分）</span><span class="v num" id="t-rw">—</span><span class="d" id="t-rw-d"></span></div>
+    <div class="card tile"><span class="k">累计练习时长（折合一只鸭子）</span><span class="v num" id="t-xp">—</span><span class="d" id="t-xp-d"></span></div>
+    <div class="card tile"><span class="k">仿真速度</span><span class="v num" id="t-sps">—</span><span class="d" id="t-sps-d">每秒模拟的控制步数</span></div>
+  </section>
+
+  <div class="sec">
+    <h3>学习曲线</h3>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="hint">淡线是每轮原始值，实线是平滑后的趋势。鼠标悬停可对照同一轮的所有指标。</span>
+      <div class="seg" id="range" role="group" aria-label="时间范围">
+        <button id="r-all" data-r="0" class="on">全部</button>
+        <button id="r-1000" data-r="1000">最近 1000 轮</button>
+        <button id="r-300" data-r="300">最近 300 轮</button>
+      </div>
+    </div>
+  </div>
+  <section class="charts" id="charts"></section>
+
+  <section class="bottom">
+    <div class="card">
+      <div class="sec" style="margin:0"><h3>奖励拆解：它现在靠什么得分、因为什么扣分</h3></div>
+      <div class="note" style="margin-top:2px">最近 20 轮的平均值。蓝色是加分项，红色是扣分项；条越长影响越大。</div>
+      <div class="terms" id="terms"></div>
+      <div class="legend"><span><i style="background:var(--pos)"></i>加分</span><span><i style="background:var(--neg)"></i>扣分</span></div>
+    </div>
+    <div class="card">
+      <div class="sec" style="margin:0"><h3>检查点</h3><button class="btn" id="try-latest">试最新的</button></div>
+      <div class="note" style="margin-top:2px">点“在仿真器里试”会先导出 ONNX，然后在新窗口打开 MuJoCo。<b>在那个黑色窗口里按键</b>：↑ 前进，A/E 转弯，空格停，P 推一把，Q 退出。</div>
+      <div class="cks" id="cks"></div>
+    </div>
+  </section>
+  <div id="errbox" hidden><div class="err" id="err"></div></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const HZ = 50;                               // control frequency: 1 step = 20 ms
+let rows = [], lastIt = -1, maxIter = null, range = 0, hoverIt = null, cks = [];
+
+// ---------- chart definitions ----------
+const CHARTS = [
+  {key:'Mean episode length', title:'平均能坚持多久', unit:'秒', f:v => v/HZ, fmt:v => v.toFixed(1)+' s',
+   why:'一个回合最多 20 秒左右。越长说明越少摔倒。最先涨上来的就是它。'},
+  {key:'Mean reward', title:'平均奖励', unit:'', fmt:v => v.toFixed(1),
+   why:'所有加分减扣分的总和。PPO 唯一在乎的数字，整体应该一路往上。'},
+  {key:'Episode_Reward/track_linear_velocity', title:'速度跟踪得分', fmt:v => v.toFixed(3),
+   why:'实际走的速度跟指令对得上就得分。站稳之后，这条线会开始爬升。'},
+  {key:'Episode_Reward/track_angular_velocity', title:'转向跟踪得分', fmt:v => v.toFixed(3),
+   why:'按指令转弯的得分。转弯比直走难，通常最晚学会。'},
+  {key:'Metrics/air_time_mean', title:'抬脚腾空时间', fmt:v => v.toFixed(3)+' s',
+   why:'每次抬脚在空中的时间。奖励鼓励 0.125–0.3 秒，太低说明在拖着脚蹭。'},
+  {key:'Mean action std', title:'探索噪声', fmt:v => v.toFixed(3),
+   why:'动作里加的随机性。开始很大（乱试），越学越小（越来越确定）。'},
+];
+
+// ---------- helpers ----------
+const fmtHMS = s => { if (s == null) return '—'; s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return h ? `${h} 小时 ${m} 分` : `${m} 分 ${s%60} 秒`; };
+const ema = (arr, a) => { let m = null; return arr.map(v => (m = m == null ? v : m + a*(v-m))); };
+const niceTicks = (lo, hi, n) => {
+  const span = hi - lo || 1, step0 = span / n, p = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1,2,2.5,5,10].map(k => k*p).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo/step)*step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+};
+const fmtTick = v => Math.abs(v) >= 1000 ? (v/1000).toFixed(v%1000 ? 1 : 0)+'k' : Math.abs(v) < 1 && v !== 0 ? String(+v.toFixed(3)) : String(+v.toFixed(1));
+function toast(msg, ms=3500){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); }
+const val = (r, c) => { const v = r[c.key]; return v == null ? null : c.f ? c.f(v) : v; };
+
+// ---------- charts ----------
+const chartEls = CHARTS.map((c, i) => {
+  const el = document.createElement('div');
+  el.className = 'card chart';
+  el.innerHTML = `<div class="t"><b>${c.title}</b><span class="cur" id="cur${i}">—</span></div><div class="why">${c.why}</div><svg id="svg${i}" role="img" aria-label="${c.title}随训练轮次的变化"></svg><div class="tip" id="tip${i}"></div>`;
+  $('charts').appendChild(el);
+  const svg = el.querySelector('svg');
+  svg.addEventListener('pointermove', e => { const s = svg._scale; if (!s) return; const r = svg.getBoundingClientRect(); hoverIt = Math.round(s.xInv(e.clientX - r.left)); drawHover(i); });
+  svg.addEventListener('pointerleave', () => { hoverIt = null; drawHover(-1); });
+  return el;
+});
+
+function view(){ if (!range || !rows.length) return rows; const lo = rows[rows.length-1].it - range; return rows.filter(r => r.it >= lo); }
+
+function drawCharts(){
+  const data = view();
+  CHARTS.forEach((c, i) => {
+    const svg = $('svg'+i), W = svg.clientWidth || 300, H = 150, L = 40, R = 8, T = 8, B = 20;
+    const pts = data.map(r => [r.it, val(r, c)]).filter(p => p[1] != null && isFinite(p[1]));
+    if (pts.length < 2){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">等待数据…</text>`; svg._scale = null; return; }
+    const alpha = Math.min(.5, 8 / pts.length + .02);
+    const sm = ema(pts.map(p => p[1]), Math.max(.03, alpha));
+    const xs = pts.map(p => p[0]);
+    let y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+    if (y0 > 0 && y0 < (y1 - y0) * .6) y0 = 0;           // anchor at zero when it is nearby
+    if (y1 === y0) y1 = y0 + 1;
+    const pad = (y1 - y0) * .06; y1 += pad; if (y0 !== 0) y0 -= pad;
+    const x0 = xs[0], x1 = xs[xs.length-1];
+    const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R);
+    const Y = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+    svg._scale = {xInv: px => x0 + (px - L) / (W - L - R) * (x1 - x0), X, Y, pts, sm};
+    const yt = niceTicks(y0, y1, 4), xt = niceTicks(x0, x1, W < 360 ? 3 : 5);
+    let s = '';
+    yt.forEach(v => { s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L-6}" y="${Y(v)+3.5}" text-anchor="end">${fmtTick(v)}</text>`; });
+    xt.forEach(v => { s += `<text x="${X(v)}" y="${H-5}" text-anchor="middle">${fmtTick(v)}</text>`; });
+    // checkpoint marks on x axis
+    cks.forEach(ck => { if (ck.it >= x0 && ck.it <= x1) s += `<line x1="${X(ck.it)}" x2="${X(ck.it)}" y1="${H-B}" y2="${H-B+4}" stroke="var(--accent)" stroke-width="2"/>`; });
+    const step = Math.max(1, Math.floor(pts.length / (W * 1.5)));  // thin raw line to ~1.5 pts/px
+    const raw = pts.filter((_, k) => k % step === 0 || k === pts.length-1).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+    const smp = pts.map((p, k) => [p[0], sm[k]]).filter((_, k) => k % step === 0 || k === pts.length-1).map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+    s += `<polyline points="${raw}" fill="none" stroke="var(--series-faint)" stroke-width="1.2" stroke-linejoin="round"/>`;
+    s += `<polyline points="${smp}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const lx = X(x1), ly = Y(sm[sm.length-1]);
+    s += `<circle cx="${lx}" cy="${ly}" r="4" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+    s += `<g class="hov"></g>`;
+    svg.innerHTML = s;
+    $('cur'+i).textContent = c.fmt(sm[sm.length-1]);
+  });
+  drawHover(-1);
+}
+
+function drawHover(src){
+  CHARTS.forEach((c, i) => {
+    const svg = $('svg'+i), g = svg.querySelector('.hov'), tip = $('tip'+i), s = svg._scale;
+    if (!g) return;
+    if (hoverIt == null || !s){ g.innerHTML = ''; tip.style.display = 'none'; return; }
+    let k = 0, best = Infinity;
+    s.pts.forEach((p, j) => { const d = Math.abs(p[0] - hoverIt); if (d < best){ best = d; k = j; } });
+    const [it, v] = s.pts[k], x = s.X(it), y = s.Y(s.sm[k]);
+    g.innerHTML = `<line x1="${x}" x2="${x}" y1="8" y2="130" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="4.5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+    if (i === src){
+      tip.style.display = 'block';
+      tip.style.left = Math.min(Math.max(x + 12, 70), svg.clientWidth - 50) + 'px';
+      tip.style.top = (y + 48) + 'px';
+      tip.innerHTML = `第 ${it} 轮<br>本轮 ${c.fmt(v)}<br>趋势 ${c.fmt(s.sm[k])}`;
+    } else tip.style.display = 'none';
+  });
+}
+
+// ---------- reward breakdown ----------
+const TERMS = {
+  track_linear_velocity:['跟上速度指令',1], track_angular_velocity:['跟上转向指令',1], upright:['身体保持直立',1],
+  pose:['接近标准姿态',1], head_pose_tracking:['头部姿态跟随',1], air_time:['抬脚时长合适',1],
+  body_pose_tracking:['身体姿态跟随',1], action_rate_l2:['动作突变（抖）',-1], body_ang_vel:['身体晃动',-1],
+  angular_momentum:['角动量过大',-1], dof_pos_limits:['关节转到极限',-1], foot_clearance:['抬脚不够高',-1],
+  foot_swing_height:['摆腿高度不对',-1], foot_slip:['脚底打滑',-1], self_collisions:['身体自撞',-1], head_pose_bias:['头往下耷拉',-1],
+};
+function drawTerms(){
+  const recent = rows.slice(-20); if (!recent.length) return;
+  const keys = Object.keys(recent[recent.length-1]).filter(k => k.startsWith('Episode_Reward/'));
+  const items = keys.map(k => { const vs = recent.map(r => r[k]).filter(v => v != null); return [k.slice(15), vs.reduce((a,b)=>a+b,0)/vs.length]; })
+                    .filter(([, v]) => Math.abs(v) > 1e-4).sort((a, b) => b[1] - a[1]);
+  const m = Math.max(...items.map(([, v]) => Math.abs(v)), 1e-6);
+  $('terms').innerHTML = items.map(([k, v]) => {
+    const w = Math.abs(v) / m * 50, neg = v < 0, name = (TERMS[k] || [k])[0];
+    return `<div class="term" title="${k}: ${v.toFixed(4)}"><span class="n">${name}<em>${k}</em></span>
+      <span class="track"><i class="${neg ? 'neg' : ''}" style="${neg ? `right:50%;width:${w}%` : `left:50%;width:${w}%`};background:var(${neg ? '--neg' : '--pos'})"></i></span>
+      <span class="val">${v >= 0 ? '+' : ''}${v.toFixed(3)}</span></div>`;
+  }).join('');
+}
+
+// ---------- stage ----------
+const STAGES = ['学站', '站稳', '学走', '打磨'];
+function stage(){
+  if (rows.length < 5) return null;
+  const ep = ema(rows.map(r => r['Mean episode length'] / HZ), .1).pop();
+  const rw = ema(rows.map(r => r['Mean reward']), .05);
+  const n = rows.length, back = Math.min(300, n - 1);
+  const growth = (rw[n-1] - rw[n-1-back]) / Math.max(1, Math.abs(rw[n-1-back]));
+  if (ep < 3) return [0, '阶段 1 · 学站：还在不停地摔', `每个回合平均只坚持 ${ep.toFixed(1)} 秒。网络正在乱试各种动作，先搞清楚怎样才不会倒下。`];
+  if (ep < 12) return [1, '阶段 2 · 站得住了', `平均能坚持 ${ep.toFixed(1)} 秒。“不摔倒”已经能拿分，接下来要把速度、转向指令也跟上。`];
+  const gtxt = growth > 3 ? `翻了 ${Math.round(growth + 1)} 倍` : `又涨了 ${(growth*100).toFixed(0)}%`;
+  if (growth > .08 || rows[n-1].it < 1500) return [2, '阶段 3 · 学走路：很少摔倒了，在学走得准、走得好看', `最近 ${back} 轮奖励${gtxt}。可以拿最新的检查点到仿真器里看看，应该已经能走了。`];
+  return [3, '阶段 4 · 打磨：主要能力已经学会', `最近 ${back} 轮奖励只变了 ${(growth*100).toFixed(1)}%，进入平台期。现在更多是在把步态磨得更平滑、更省力。`];
+}
+function drawStage(){
+  const s = stage(); if (!s) return;
+  $('stage-h').textContent = s[1]; $('stage-p').textContent = s[2];
+  $('stage-steps').innerHTML = STAGES.map((n, i) => `<span class="${i < s[0] ? 'past' : i === s[0] ? 'on' : ''}">${i+1} ${n}</span>`).join('');
+}
+
+// ---------- tiles / header ----------
+function delta(key, f, fmt){
+  if (rows.length < 30) return ['', ''];
+  const sm = ema(rows.map(r => f(r[key])), .1), n = sm.length, back = Math.min(100, n-1);
+  const d = sm[n-1] - sm[n-1-back];
+  return [`比 ${rows[n-1].it - rows[n-1-back].it} 轮前 ${d >= 0 ? '+' : ''}${fmt(d)}`, d >= 0 ? 'up' : 'down'];
+}
+function drawTop(j){
+  const last = rows[rows.length-1];
+  $('run').textContent = j.run || '—';
+  const st = $('status');
+  if (j.error){ st.className = 'pill err'; st.lastChild.textContent = '出错了'; $('errbox').hidden = false; $('err').textContent = j.error; }
+  else if (j.alive){ st.className = 'pill run'; st.lastChild.textContent = '训练中'; }
+  else if (last && maxIter && last.it >= maxIter - 1){ st.className = 'pill done'; st.lastChild.textContent = '训练完成'; }
+  else { st.className = 'pill wait'; st.lastChild.textContent = last ? '训练已停止' : '等待训练开始'; }
+  if (j.gpu) $('gpu').textContent = `${j.gpu.util.toFixed(0)}% · ${(j.gpu.mem_used/1024).toFixed(1)} GB · ${j.gpu.temp.toFixed(0)}°C`;
+  if (!last) return;
+  $('iter').innerHTML = `第 ${last.it} 轮 <small>/ ${maxIter ?? '—'}</small>`;
+  $('elapsed').textContent = fmtHMS(last.elapsed_s);
+  $('eta').textContent = j.alive ? fmtHMS(last.eta_s) : '—';
+  $('itime').textContent = last.iter_time ? last.iter_time.toFixed(2) + ' 秒' : '—';
+  const pct = maxIter ? Math.min(100, (last.it + 1) / maxIter * 100) : 0;
+  $('bar').innerHTML = `<b style="width:${pct}%"></b>` + (maxIter ? cks.map(c => `<u style="left:${c.it / maxIter * 100}%"></u>`).join('') : '');
+  const ep = last['Mean episode length'] / HZ;
+  $('t-ep').innerHTML = `${ep.toFixed(1)}<small>秒</small>`;
+  let [d, cls] = delta('Mean episode length', v => v / HZ, v => v.toFixed(1) + ' 秒'); $('t-ep-d').textContent = d; $('t-ep-d').className = 'd ' + cls;
+  $('t-rw').textContent = last['Mean reward'].toFixed(1);
+  [d, cls] = delta('Mean reward', v => v, v => v.toFixed(1)); $('t-rw-d').textContent = d; $('t-rw-d').className = 'd ' + cls;
+  const xp = (last['Total steps'] || 0) / HZ;           // seconds of simulated duck experience
+  $('t-xp').innerHTML = xp > 86400*365 ? `${(xp/86400/365).toFixed(1)}<small>年</small>` : xp > 86400 ? `${(xp/86400).toFixed(1)}<small>天</small>` : `${(xp/3600).toFixed(1)}<small>小时</small>`;
+  $('t-xp-d').textContent = `共 ${(last['Total steps']/1e6).toFixed(1)} M 步，每步 20 ms`;
+  $('t-sps').innerHTML = `${((last['Steps per second']||0)/1000).toFixed(1)}<small>k 步/秒</small>`;
+  $('t-sps-d').textContent = `约为真实时间的 ${Math.round((last['Steps per second']||0)/HZ)} 倍`;
+}
+
+// ---------- checkpoints ----------
+function drawCks(){
+  const now = Date.now()/1000;
+  $('cks').innerHTML = cks.slice().reverse().map(c => {
+    const ago = now - c.mtime, t = ago < 90 ? '刚刚' : ago < 3600 ? `${Math.round(ago/60)} 分钟前` : `${(ago/3600).toFixed(1)} 小时前`;
+    const r = rows.find(x => x.it === c.it) || rows.reduce((a, x) => Math.abs(x.it - c.it) < Math.abs(a.it - c.it) ? x : a, rows[0] || {it:0});
+    const ep = r && r['Mean episode length'] ? ` · 坚持 ${(r['Mean episode length']/HZ).toFixed(1)} 秒` : '';
+    return `<div class="ck"><div class="l"><b class="num">第 ${c.it} 轮</b><span>${t}${ep}</span></div><button class="btn ghost" data-it="${c.it}">在仿真器里试</button></div>`;
+  }).join('') || '<div class="note">还没有检查点，第 250 轮会存第一个。</div>';
+}
+async function tryCk(it){
+  try {
+    const r = await fetch('/api/try' + (it != null ? `?it=${it}` : ''), {method:'POST'});
+    const j = await r.json();
+    toast(j.ok ? `正在导出${it != null ? '第 ' + it + ' 轮' : '最新检查点'}，几秒后会弹出仿真窗口` : '打开失败：' + j.error, 5000);
+  } catch(e){ toast('连不上监视器服务，确认它还在运行'); }
+}
+$('cks').addEventListener('click', e => { const b = e.target.closest('button[data-it]'); if (b) tryCk(+b.dataset.it); });
+$('try-latest').addEventListener('click', () => tryCk(null));
+$('range').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  range = +b.dataset.r; document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b));
+  try { localStorage.setItem('duck-range', range); } catch(_){}
+  drawCharts();
+});
+try { const r = +localStorage.getItem('duck-range'); if (r) { range = r; document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', +x.dataset.r === r)); } } catch(_){}
+
+// ---------- poll ----------
+async function poll(){
+  try {
+    const j = await (await fetch(`/api/data?since=${lastIt}`)).json();
+    if (j.rows.length){ rows = rows.concat(j.rows); lastIt = rows[rows.length-1].it; }
+    maxIter = j.max_iter ?? maxIter;
+    const ckChanged = JSON.stringify(j.checkpoints) !== JSON.stringify(cks);
+    cks = j.checkpoints || [];
+    drawTop(j);
+    if (j.rows.length || ckChanged){ drawCharts(); drawTerms(); drawStage(); }
+    drawCks();
+  } catch(e){
+    const st = $('status'); st.className = 'pill err'; st.lastChild.textContent = '监视器服务断开';
+  }
+  setTimeout(poll, 5000);
+}
+let rz, lastW = 0;
+new ResizeObserver(() => { const w = $('charts').clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rz); rz = setTimeout(drawCharts, 100); }).observe($('charts'));
+if (document.fonts) document.fonts.ready.then(drawCharts);
+poll();
+})();
+</script>
+</body>
+</html>
