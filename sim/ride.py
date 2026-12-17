@@ -579,7 +579,7 @@ class RideCommands:
         self.ride = ride
         self.max_speed = 0.4 if ride.uni else 0.8
         self.max_yaw = 1.2 if ride.kind == "tricycle" else 0.5
-        self.yaw_step = 0.1
+        self.speed_step = self.yaw_step = 0.1
         self.initial_mouth = mouth
         self.initial = speed, yaw
         self.restart()
@@ -594,7 +594,11 @@ class RideCommands:
         if key in ("up", "down"):
             self.speed = round(
                 float(
-                    np.clip(self.speed + (0.1 if key == "up" else -0.1), -self.max_speed, self.max_speed)
+                    np.clip(
+                        self.speed + (self.speed_step if key == "up" else -self.speed_step),
+                        -self.max_speed,
+                        self.max_speed,
+                    )
                 ),
                 3,
             )
@@ -656,7 +660,9 @@ def view(ride, seed, cmd):
 
     terminal = infer_win.WindowsInput if os.name == "nt" else motor.TerminalInput
     print(f"Riding {ride.kind} | P pause/resume | R restart | Q quit")
-    print(f"Up/down +/-0.10 m/s | Left/right or A/D +/-{cmd.yaw_step:.2f} rad/s | C center | Space stop")
+    print(
+        f"Up/down +/-{cmd.speed_step:.2f} m/s | Left/right or A/D +/-{cmd.yaw_step:g} rad/s | C center | Space zero commands"
+    )
     print(cmd.status())
     print("O open mouth | K close mouth | [ / ] adjust jaw by 5 degrees")
     paused = False
@@ -671,6 +677,10 @@ def view(ride, seed, cmd):
         viewer.cam.azimuth = 125
         viewer.cam.elevation = -15
         viewer.cam.lookat[:] = [0, 0, 0.15]
+        if ride.kind == "kayak":
+            viewer.cam.distance = 1.08
+            viewer.cam.elevation = -26
+            viewer.cam.lookat[2] = 0.09
         ticks = 0
         while viewer.is_running():
             start = time.perf_counter()

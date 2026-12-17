@@ -64,6 +64,22 @@ This installs uv, fetches `microduck_rl` with its GPU dependencies (several GB t
 | `try-my-duck.bat 4500` | Your own trained policy (the argument is the checkpoint iteration; omit it for the latest) |
 | `monitor.bat` | Training monitor at http://localhost:8765 |
 
+### Kayak
+
+Run `duck.bat kayak` or [watch the 36-second demo](sim/kayak-demo.mp4). The duck swings one 30 cm paddle over the bow, looks down to immerse the blade, and lifts it on recovery. The T-grip is held by contact with the beak pads. The duck sits freely in an open cockpit with its legs forward, heels on a pad and a low backrest. It can slide or fall out. The hull, rider and paddle move independently.
+
+The still-water model integrates submerged hull volume and applies buoyancy at the displaced volume, with drag and heave damping. Each immersed blade panel experiences pressure and drag based on its orientation and velocity. The simulation omits waves, wakes, cockpit flooding and swimming after ejection. The drag coefficients have not been validated on hardware. Run `sim/test_kayak_water.py` to check buoyancy, drag, restoring torque and seat contact.
+
+At zero speed, try `duck.bat kayak --speed 0 --yaw 0.10`. The duck pulls on one side and back-paddles on the other to pivot. A negative yaw turns right. Expect some drift, especially when entering a turn with momentum. The duck has no position or water-speed sensor.
+
+At ±0.15 m/s with yaw from −0.05 to +0.05 rad/s, the duck takes two strokes on each side before switching. Try `duck.bat kayak --speed -0.15 --yaw 0.025`. Slower travel and sharper turns use alternating strokes. The model switches patterns as the paddle crosses the bow, so a change can take a few seconds. The paired sequence is programmed in ONNX and its stroke shape and timing were fitted separately for forward and reverse.
+
+↑/↓ change the request by 0.05 m/s up to ±0.15. ←/→ adjust yaw by 0.025 rad/s up to ±0.10. C centers steering. Space stops paddling and lets the boat coast. O opens the beak, K closes it, R restarts, P pauses and Q quits. Try `duck.bat kayak --speed -0.10 --yaw 0.05`. Use the arrow keys to change speed and yaw independently. Speed requests control cadence and stroke power and can differ from actual speed, especially in turns.
+
+`sim/policies/ride-kayak.onnx` contains the fitted forward and reverse stroke parameters, timing, gyro feedback, steering and all 15 servo targets at 50 Hz. It accepts the riding sensor, command and memory vectors described below. Only the trunk up direction and gyro are used for feedback. Its three diagnostic outputs are stroke phase, filtered yaw rate and instantaneous yaw rate. Water forces use simulator state internally. The policy receives no hull, paddle, water or position measurements.
+
+Use the simulator Python with `sim/evaluate_kayak.py --sweep` to check onboard inputs, grip release, direction changes and 36 short runs. For offline training install `onnx` and run `sim/train_kayak.py --generations 6 --population 16 --model candidate.onnx` for a fresh cross-entropy search. Select `--group pairs` or `--group pivot` to tune the other strokes. Use `--rebuild` to export the included fitted strokes without retraining. Run `sim/evaluate_kayak.py --strokes` to measure yaw, displacement and blade entry sequences at three servo-delay seeds. In 20-second simulations, all 30 fast runs included two consecutive left-left-right-right sequences. During 24 zero-speed turns from rest, the farthest distance from the starting point ranged from 0.07 to 0.24 m. Use `sim/evaluate_kayak.py --endurance` to check six one-minute runs at full forward and reverse command while measuring rider movement relative to the hull. Actual rates can fall short of the request.
+
 ### Riding
 
 The viewer opens with both panels hidden. ↑/↓ change signed speed by 0.10 m/s per tap. Go through zero to reverse without resetting. ←/→ or A/D adjust yaw by 0.10 rad/s per tap. C centers steering, Space requests zero speed and yaw, P pauses, R restarts with the launch settings and Q quits.
