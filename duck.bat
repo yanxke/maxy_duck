@@ -10,13 +10,16 @@ rem   duck.bat max-turn  experimental high-speed spin on the flat walking scene
 rem   duck.bat pivot-turn  high-speed spin with position feedback
 rem   duck.bat unicycle / unicycle-beam / bicycle / tricycle   mounted riding demos
 rem   duck.bat kayak     beak-paddled kayak
+rem   duck.bat highwire  rooftop unicycle crossing
 rem Type keys in THIS window, not the 3D window.
 set S=%~dp0sim
 set PY=%S%\.venv\Scripts\python.exe
 set P=%S%\policies
 set EXTRA=--sitstand "%P%\alpha_sitstand.onnx" --ground-pick "%P%\alpha_ground_pick.onnx" --kick-left "%P%\ball_kick_left.onnx" --kick-right "%P%\ball_kick_right.onnx" --roulade "%P%\roulade.onnx" --new-cmd-obs
 for %%V in (unicycle unicycle-beam unicycle-bare bicycle tricycle) do if /i "%~1"=="%%V" goto ride
-if /i "%~1"=="kayak" (
+if /i "%~1"=="highwire" (
+  "%PY%" "%S%\highwire.py" %*
+) else if /i "%~1"=="kayak" (
   "%PY%" "%S%\kayak.py" %*
 ) else if /i "%~1"=="roller" (
   shift

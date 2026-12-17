@@ -64,6 +64,22 @@ This installs uv, fetches `microduck_rl` with its GPU dependencies (several GB t
 | `try-my-duck.bat 4500` | Your own trained policy (the argument is the checkpoint iteration; omit it for the latest) |
 | `monitor.bat` | Training monitor at http://localhost:8765 |
 
+### High wire
+
+Run `duck.bat highwire` to start at 0 m/s with a low side view of the span. Press ↑ twice to request +0.10 m/s. Use `duck.bat highwire --speed 0.10` for a [forward crossing](sim/highwire-demo.mp4) or `duck.bat highwire --speed -0.10` for a [backward crossing](sim/highwire-reverse.mp4). Starting with a negative request places the rider on the far roof. ↑ and ↓ change signed speed by 0.05 m/s within ±0.25 m/s. Pass through zero to reverse without resetting. Space requests a stop, P pauses, R restarts and Q quits.
+
+If the duck falls, the camera pivots in place to follow it. After two seconds of simulation time the ride restarts and the previous camera angle and distance return. Pausing also pauses the countdown.
+
+The 92 mm wheel has a rounded 20 mm rubber tire and a single cylindrical contact approximation with no groove or guides. Twelve moving links represent a 16 mm steel rope across the 2.7 m gap. Gravity and wheel contact act on the links, which can swing sideways and vertically. The two roof sections are fixed. The model assumes 1 kg/m, damped joints and negligible axial stretch. Midpoint sag measured 50.5 mm unloaded and 55.4 mm during a +0.10 m/s crossing. These are simulation settings, not measured cable properties.
+
+The ONNX policy uses onboard measurements to estimate travel from the pedals, adjust for the climb and brake near the roof. The physics solver runs at 600 Hz, motors at 200 Hz and the policy at 50 Hz. Actual speed can differ from the request. Both explicit ±0.10 m/s launches crossed and stopped on seed 0. Delayed starts, speed changes and reversals can cause falls, especially during landing.
+
+The [keyboard demo](sim/highwire-keyboard.mp4) starts at rest for 2 seconds, then requests +0.05 and +0.10 m/s 200 ms apart. The policy selects hip feedback from the head-roll encoder near the estimated midpoint. This sequence was used for tuning. On 32 separate delayed starts, the duck reached the roof 29 times and passed the full crossing-and-stop test once. For a reproducible crossing, use the explicit speed commands above.
+
+With ONNX installed, `sim/train_highwire.py` searches nearby pedal gains in both directions and saves a separate candidate model. Use `--hips --seeds 1` to compare hip feedback on the default delay seed across 12 launches.
+
+Append `--test` to check a crossing headlessly. Without a speed request this checks ten seconds of stationary balance. Run `sim/test_highwire.py` with the simulator Python to test balance, launches, a live reversal and the fall camera. Use `sim/render_highwire.py` with imageio-ffmpeg to record the forward run or add `--speed -0.10` for reverse or `--keyboard` for the two-key launch.
+
 ### Kayak
 
 Run `duck.bat kayak` or [watch the 36-second demo](sim/kayak-demo.mp4). The duck swings one 30 cm paddle over the bow, looks down to immerse the blade, and lifts it on recovery. The T-grip is held by contact with the beak pads. The duck sits freely in an open cockpit with its legs forward, heels on a pad and a low backrest. It can slide or fall out. The hull, rider and paddle move independently.

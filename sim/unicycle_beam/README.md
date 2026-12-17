@@ -12,6 +12,8 @@ tags:
 
 # Microduck on a unicycle
 
+**[Watch Microduck ride a high wire between two rooftops](https://huggingface.co/bluepanda/microduck-unicycle-highwire)** and try the crossing in MuJoCo.
+
 A 15-servo Microduck pedals a unicycle while holding a 62 cm balancing beam in its beak. The wheel is unpowered. The rider balances by moving its head, neck and legs. Open the jaw and the beam can fall.
 
 The **Video Preview** shows a continuous 25-second simulation with no resets. The duck rides forward, pedals backward, turns left and brakes. The overlay shows the requested maneuver, smoothed measured speed, heading and path. [Download the video](replay.mp4).

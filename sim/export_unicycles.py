@@ -77,7 +77,13 @@ BARE_BALANCE = [
 ]
 
 
-def build(r):
+WIRE_FORWARD = (0.09, 0.16, -0.5)
+WIRE_REVERSE = (0.06, 0.12, 0.0)
+# Head roll and roll-rate gains, then the pedal distance to start shifting weight.
+WIRE_HIPS = ((0.06, 0.004, 1.60), (0.06, 0.004, 2.35), (0.12, -0.004, 2.35))
+
+
+def build(r, *, highwire=False, forward=WIRE_FORWARD, reverse=WIRE_REVERSE, hips=WIRE_HIPS):
     g = Graph()
 
     # Scalar/vector expressions below only emit graph nodes during export.
@@ -165,6 +171,20 @@ def build(r):
     pose = rounded(lookup(phase))
     tangent = rounded((lookup(phase + 0.11) - lookup(phase - 0.11)) / 0.22)
     neck = pose[5]
+    if highwire:
+        # Direct drive: unwrap pedal phase inferred from the duck's encoders.
+        # Stop on either roof, but allow a new request back across the span.
+        assert r.kind == "beam"
+        # Use the unused steering memory to latch the midpoint head encoder.
+        # Offset by one to distinguish all joint angles from the unset zero.
+        midpoint = choose(m6 < 1.57, 0, choose(rate < 0.5, b + 1, rate))
+        rate = rate * 0
+        # The initial signed request selects the launch roof. Integrate
+        # signed crank motion rather than reading the simulated wheel.
+        origin = choose(ticks < 1, choose(speed < 0, 3.14, 0), m6)
+        m6 = origin + (crank - last) * wheel_radius(r.kind)
+        speed = clip(speed, choose(m6 < -0.08, 0, -0.25), choose(m6 > 3.0, 0, 0.25))
+        yaw = yaw * 0
     if r.kind == "beam":
         # Launch, speed reversals and steering envelope.
         pull = 1.5 + 0.5 * unit((-v - 0.24) / 0.18)
@@ -203,8 +223,20 @@ def build(r):
         head = sat(o * b + choose(v < 0, (1 - blend) * correction + blend * offset, offset), 0.6)
         bank = sat(bank + 0.5 * blend * y, 0.4)
 
+        if highwire:
+            # Estimate the grade from pedal odometry. Fade out on both roofs.
+            bias, slope, feedback = (choose(v < 0, rev, fwd) for rev, fwd in zip(reverse, forward))
+            span = unit((m6 - 0.12) * 4) * unit((3.02 - m6) * 4)
+            grade = span * sat((m6 - 1.57) * 0.8, 1)
+            correction = bias + slope * grade + feedback * (actual - v * 0.81)
+            # Dampen pitch oscillations on the forward climb, then hand off to the stop.
+            climb = unit((m6 - 1.55) * 2) * (-1 * (actual - 0.14) + 4 * pitch + 0.3 * wy)
+            correction = correction + choose(v > 0, climb * unit((3 - m6) * 6), 0)
+            lead = sat(lead + unit(ticks / 80) * unit(abs(v) * 15) * correction, 3)
+
         # Capture a nearby stationary pedal phase and ease into the hold gains.
-        holding = op("And", abs(speed) + abs(v) < 1e-8, op("Or", m5 > 0, abs(actual) < 0.06))
+        capture = choose(m6 > 3, 0.10, 0.06) if highwire else 0.06
+        holding = op("And", abs(speed) + abs(v) < 1e-8, op("Or", m5 > 0, abs(actual) < capture))
         m4 = choose(m5 > 0, m4, crank)
         m5 = choose(holding, m5 + 1, 0)
         travel = (crank - m4 - wrap(-0.25 - m4, math.pi) * unit(m5 / 80)) * wheel_radius(r.kind)
@@ -280,6 +312,14 @@ def build(r):
         )
 
     legs = pose + tangent * lead
+    if highwire:
+        kp, kd, onset = (
+            choose(midpoint < 1.08, low, choose(midpoint < 1.09, mid, high))
+            for low, mid, high in zip(*hips)
+        )
+        lean = choose(v > 0, unit((m6 - onset) * 3) * (kp * b + kd * db), 0)
+        legs = legs + lean * np.array([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], float)
+        rate = midpoint
     target = cat(legs[range(5)], neck, pose[6], head, bank, jaw, legs[range(10, 15)])
     trim = r.kinematics(0.002) - r.table
     preload = Expr(g.lookup(g.constant(np.vstack([trim, trim[:2]])), phase.name))
@@ -305,3 +345,4 @@ def build(r):
 if __name__ == "__main__":
     for kind in ("beam", "unicycle"):
         (HERE / f"policies/ride-{kind}.onnx").write_bytes(build(Ride(kind)))
+    (HERE / "policies/ride-highwire.onnx").write_bytes(build(Ride("beam"), highwire=True))

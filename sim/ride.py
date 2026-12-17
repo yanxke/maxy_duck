@@ -439,12 +439,12 @@ def scene(kind):
 
 
 class Ride:
-    def __init__(self, kind):
+    def __init__(self, kind, *, scene_xml=None):
         self.kind = kind
         self.uni = kind in ("beam", "unicycle")
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             path = Path(tmp) / "ride.xml"
-            path.write_text(scene(kind), encoding="utf-8")
+            path.write_text(scene(kind) if scene_xml is None else scene_xml, encoding="utf-8")
             bam = motor.load_bam_model(motor.BAM_KP_FW, 7.4, None)
             self.m, self.d, self.bam, self.names = motor.load_mujoco_with_bam(
                 str(path), bam, 0.005, 0.1, motor.BAM_VIN_MIN
@@ -648,7 +648,7 @@ class RideCommands:
         r.step(targets)
 
 
-def view(ride, seed, cmd):
+def view(ride, seed, cmd, *, camera=None, fog=False, fall_camera=None):
     keys = queue.SimpleQueue()
 
     def keypress(code):
@@ -660,9 +660,12 @@ def view(ride, seed, cmd):
 
     terminal = infer_win.WindowsInput if os.name == "nt" else motor.TerminalInput
     print(f"Riding {ride.kind} | P pause/resume | R restart | Q quit")
-    print(
-        f"Up/down +/-{cmd.speed_step:.2f} m/s | Left/right or A/D +/-{cmd.yaw_step:g} rad/s | C center | Space zero commands"
-    )
+    if cmd.max_yaw:
+        print(
+            f"Up/down +/-{cmd.speed_step:.2f} m/s | Left/right or A/D +/-{cmd.yaw_step:g} rad/s | C center | Space zero commands"
+        )
+    else:
+        print(f"High wire | Up/down +/-{cmd.speed_step:.2f} m/s | Space stop | R restart crossing")
     print(cmd.status())
     print("O open mouth | K close mouth | [ / ] adjust jaw by 5 degrees")
     paused = False
@@ -681,6 +684,22 @@ def view(ride, seed, cmd):
             viewer.cam.distance = 1.08
             viewer.cam.elevation = -26
             viewer.cam.lookat[2] = 0.09
+        if camera is not None:
+            viewer.cam.distance, viewer.cam.azimuth, viewer.cam.elevation = camera
+            if fall_camera is not None:
+                fall_camera.initialize(viewer.cam, ride)
+        if fog:
+            viewer.user_scn.flags[mj.mjtRndFlag.mjRND_FOG] = 1
+
+        def restart():
+            ride.reset(seed)
+            cmd.restart()
+            if fall_camera is not None:
+                fall_camera.restore(viewer.cam)
+                fall_camera.update(viewer.cam, ride)
+            else:
+                viewer.cam.lookat[:2] = d.qpos[:2]
+
         ticks = 0
         while viewer.is_running():
             start = time.perf_counter()
@@ -691,8 +710,7 @@ def view(ride, seed, cmd):
                 if key == "q":
                     return
                 if key == "r":
-                    ride.reset(seed)
-                    cmd.restart()
+                    restart()
                     paused, ticks = False, 0
                 elif key == "p":
                     paused = not paused
@@ -703,7 +721,11 @@ def view(ride, seed, cmd):
                 ticks += 1
                 if ticks % 50 == 0:
                     print(f"{d.time:5.1f}s  {cmd.status()}")
-            viewer.cam.lookat[:2] = d.qpos[:2]
+            if fall_camera is None:
+                viewer.cam.lookat[:2] = d.qpos[:2]
+            elif fall_camera.update(viewer.cam, ride):
+                restart()
+                ticks = 0
             viewer.sync()
             time.sleep(max(0, 0.02 - (time.perf_counter() - start)))
 
