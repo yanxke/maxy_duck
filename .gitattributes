@@ -4,3 +4,10 @@
 *.bat text eol=crlf
 *.ps1 text eol=crlf
 *.onnx binary
+
+# Keep published files byte-identical to their SHA256SUMS on every platform.
+sim/bicycle/** -text
+sim/tricycle/** -text
+sim/unicycle_beam/** -text
+sim/mad_spin/release/** -text
+sim/production.patch text eol=lf

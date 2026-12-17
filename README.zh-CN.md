@@ -35,7 +35,7 @@
 powershell -ExecutionPolicy Bypass -File sim\setup_windows.ps1
 ```
 
-会在 `sim\` 下建一个独立的 Python 3.12 环境（约 200 MB，不需要 PyTorch），拉取 `microduck_rl`（固定到 `cb70b79`），并从 Hugging Face 下载官方策略。
+脚本在 `sim\` 下创建独立的 Python 3.12 环境（无需 PyTorch），安装固定到 `5cb94ac` 的量产版仿真代码，并从 Hugging Face 下载官方策略。Windows 仿真包含 15 个执行器（含鸭嘴），左右髋关节俯仰、左右膝关节和颈部俯仰使用金属齿轮 XL330 模型。
 
 **WSL（训练）** —— 在 WSL 里、仓库根目录下：
 
@@ -49,12 +49,68 @@ bash wsl/setup_wsl.sh
 
 | 双击 | 做什么 |
 |---|---|
-| `duck.bat` | 官方策略：走路、坐下（Y）、啄地（G）、踢球（K/L）、前滚翻（R） |
+| `duck.bat` | 优先加载已安装的 `walk50-rough.onnx`，否则使用官方行走和动作策略 |
 | `duck.bat roller` | 轮滑 |
+| `duck.bat unicycle-beam` | 骑独轮车，嘴里叼着 62 厘米长的配重平衡杆 |
+| `duck.bat unicycle` | 默认使用带平衡杆的独轮车，与 `unicycle-beam` 相同 |
+| `duck.bat unicycle-bare` | 原版无杆独轮车 |
+| `duck.bat bicycle` | 用嘴控制车把的自行车 |
+| `duck.bat tricycle` | 用嘴控制车把的三轮车 |
+| `duck.bat fast-turn` | 本地训练的快速原地转向策略 |
 | `try-my-duck.bat 4500` | 自己训练的策略（参数是检查点轮数，不写就是最新的） |
 | `monitor.bat` | 训练监视器，打开 http://localhost:8765 |
 
-**按键要在黑色终端窗口里按，不是在 3D 窗口里**：↑/↓ 加减速，←/→ 横着走，A/E 转弯，空格 停，P 随机推一把，Q 退出。鼠标在 3D 窗口里拖动视角。
+### 骑行
+
+骑行窗口默认隐藏两侧面板。↑/↓ 每次增减 0.10 米/秒，经过零点后反向骑行，切换方向不会重置。←/→ 或 A/D 每次调整转向角速度 0.10 弧度/秒。C 回正，空格将速度和转向指令归零，P 暂停或继续，R 按启动参数重新开始，Q 退出。
+
+O 张嘴，K 闭嘴，[ / ] 每次将舵机目标减小或增大 5°。启动参数 `--mouth` 使用弧度。终端每秒显示速度及转向指令、模型估算值和嘴部目标角度及实际角度。张嘴后平衡杆会掉落，按 R 重新上车。
+
+试用 `duck.bat unicycle --speed 0.4 --turn 1` 或 `duck.bat unicycle --speed -0.4 --yaw -0.5`。加上 `--seconds 10` 可无界面运行。独轮车速度指令上限为正负 0.4 米/秒，其他车辆为正负 0.8 米/秒。转向角速度指令上限分别为独轮车 0.5、自行车 0.5、三轮车 1.2 弧度/秒。带杆独轮车转向时会降低最高车速，前进速度为 0.3 米/秒时，最大转向指令下实测约为 0.10–0.11 弧度/秒。无杆独轮车转向较弱。实际速度受车速、平衡和脚踏位置影响。起步后逐渐转向。低速、换向及急转时可能摔倒，尤其是无杆独轮车和自行车倒骑时。
+
+运行 `sim\.venv\Scripts\python.exe sim\evaluate_rides.py --controls` 检查按键、静态倾倒和连续换向。省略 `--controls` 可做随机扰动测试。
+
+车架与机器人独立运动。两块 23 × 8 毫米的防滑垫支撑髋部舵机外壳，腿部舵机通过脚踏约束轻微下拉，机器人可以滑动或离座。参见[打印文件与安装尺寸](sim/saddle/README.md)。脚踏约束允许脚部旋转及双向施力。独轮车直接驱动，自行车和三轮车通过 1.6:1 传动比驱动一个后轮，三轮车另一个后轮可自由转动。自行车和三轮车使用直径 8 毫米的横把，由与平衡杆相同的摩擦垫夹持，喙张开约 11°。转头时靠摩擦力控制前叉，滑动杆与被动转轴可适应转动中心的差异。张嘴会松开横把，横把仍连接在前叉上。平衡杆由上喙和舵机驱动的下颌通过摩擦垫夹持，可滑动或掉落。轮胎宽 10 毫米，使用椭球碰撞体，每个车轮与地面只有一个接触点，轮辋和辐条仅用于显示，车体内部碰撞经过简化。摔倒时机器人外壳和车架会与地面接触，仿真减小物理步长，舵机更新周期不变。所有动力来自机器人的 15 个执行器。
+
+带杆独轮车的速度指令归零后先减速，再利用曲柄累计转角在附近的稳定脚踏位置保持平衡，允许小幅调整。按空格同时将转向归零。速度指令离开零时自动解除保持。无杆版本没有此功能。
+
+**自行车和三轮车**与独轮车使用相同的分体式摩擦车座。控制器位于 `sim/policies/ride-bicycle.onnx` 和 `sim/policies/ride-tricycle.onnx`。估算器、逆运动学表、踏板预紧、速度渐变、转向限幅和平衡控制均在模型内。每秒读取 50 次机身 IMU 的重力方向和角速度，以及 15 个舵机的量化位置和速度。控制器不读取轮速、车把角度、世界位姿、地速或接触力。IMU 为理想化模型，尚未实机测试。
+
+试运行 `duck.bat bicycle --speed 0.8 --yaw 0.5`。控制台显示用户指令、模型内部目标和估算值。自行车起步目标上限为 0.4 m/s，直行时逐渐加速到最高 0.65 m/s，转向请求达到 ±0.20 rad/s 时降至最高 0.46 m/s。按 C 回正。倒骑仍处于试验阶段，内部转向限幅为 0.095 rad/s。长时间转弯、停车或换向仍可能摔倒。
+
+ONNX 输入均为一维 float64 向量。`sensors[36]` 依次包含重力方向、陀螺仪、舵机位置及速度。`command[3]` 包含速度、转向角速度和嘴部目标角。`memory[7]` 在复位时清零，每步原样传回 `next_memory`。模型输出 15 个舵机的绝对角度、下一步记忆及速度、转向角速度和曲柄相位估计值。
+
+用 `sim\.venv\Scripts\python.exe sim\evaluate_rides.py --cycles` 可复测 96 次独立起步的 10 秒试验。自行车前进通过 24/24，倒骑通过 10/24。三轮车前进和倒骑各通过 24/24。有失败时程序返回非零退出码。用 `--controls` 检查高速转向、夹持、车座和传感器隔离。原有 `ride_sweep.csv` 数据早于本次更新。
+
+用 `sim\.venv\Scripts\python.exe sim\train_cycles.py OUTPUT_DIRECTORY` 离线拟合并替换三个 NPZ 估算器。安装 `onnx` 后运行 `sim\.venv\Scripts\python.exe sim\export_cycles.py` 重新导出两个 ONNX 模型。
+
+带杆独轮车使用直径 92 毫米的车轮和 15.5 毫米曲柄。带杆模型 ride-beam.onnx 和无杆模型 ride-unicycle.onnx 均只使用机身 IMU 和 15 个舵机的位置与速度。踏板相位、速度估计、转向、平衡和舵机目标计算全部在 ONNX 内完成。带杆模型还估算绕轮胎接触点的角动量并负责停车平衡，通过头部驱动平衡杆，颈部和腿部调节俯仰及速度。自行车通过车把保持平衡，三轮车使用蹬踏速度反馈。无杆独轮车使用针对独立车架重新拟合的蹬踏参数。`wsl/train_ride.py` 只训练原版基础策略。
+
+用仿真环境运行 `wsl/tune_riding.py BIKE_SLOW` 可进行交叉熵搜索，其他参数组包括 `TRIKE_STEER`、`BEAM_BALANCE` 和 `BARE_BALANCE`。脚本输出候选参数，不覆盖现用控制器。加 `--sweep` 可测试各档速度和转向组合，最后两列分别表示是否保持平衡及夹持、是否跟踪指令。结果在 `sim/ride_sweep.csv`，每组指令从静止状态测试一次，每次 10 秒。表中的 `beam` 代表默认带杆独轮车，`unicycle` 代表无杆版本。包括静止时要求三轮车转向等无法实现的指令。
+
+### 行走与轮滑
+
+在终端窗口操作。↑/↓ 每次增减 0.1 m/s 的前后速度，←/→ 每次增减 0.1 m/s 的横向速度。行走模式下，A/E 每次增减 1 rad/s 的转向角速度。轮滑模式下，←/→ 用于转向。空格清零速度指令，P 随机推一把，Q 退出。鼠标在 3D 窗口里拖动视角。
+
+默认行走速度指令范围为后退 −1.0 m/s 到前进 +1.0 m/s。可通过 `--max-forward-speed 0.8` 修改前进速度上限，同时保留原有的初始速度。使用 `--max-turn-speed` 设置转向角速度的绝对值上限，单位为 rad/s。
+
+`duck.bat fast-turn` 启动时的速度指令为零。多次按 A 或 E 可逐步增加转向角速度，按空格停止。运行 `duck.bat fast-turn --walking sim\policies\fast-turn-20.onnx --max-turn-speed 20` 可试用本地训练的 20 rad/s 实验策略。要试用 15 rad/s 版本，请改用 `fast-turn-15.onnx` 和 `--max-turn-speed 15`。
+
+[在官方模拟器中试用 Mad Spin](https://pollen-robotics-microduck-simulator.hf.space/?move=bluepanda%2Fmad-spin) 或[观看视频](https://huggingface.co/bluepanda/mad-spin/resolve/main/media/preview.mp4)。点击地面走向目标，用 ↑/↓ 前进或后退，按住 ↑ 再按 ←/→ 横移。按住 ← 或 → 旋转，松开刹车，等约三秒再反向。网页版使用 14 个动作输出，Windows 版使用独立的 15 舵机模型。
+
+运行 `duck.bat pivot-turn` 可试用低漂移旋转模式。静止后以每秒约六次的速度按 A 或 E 共 16 次，空格制动。该模式将左转动作镜像用于右转，并用仿真中的世界坐标和朝向修正策略输入，仍只使用原有 15 个舵机。实机需要独立定位。仍可能漂移或摔倒，尤其是右转。若只测试训练后的策略，可运行 `duck.bat max-turn --walking sim\policies\turn-pivot-50.onnx --max-turn-speed 16`。
+
+运行 `duck.bat fast-turn --walking sim\policies\fast-turn-orbit.onnx --max-turn-speed 17` 可试用允许倾斜、逐渐制动的转向策略。另一版持续旋转策略使用 `fast-turn-spin.onnx` 和 `--max-turn-speed 20`。这两个本地模型都可能漂移或摔倒。指令上限是目标值，成功试验中五秒内的平均转速约为 14 rad/s。
+
+运行 `duck.bat max-turn` 可试用高速旋转策略，指令上限为 19 rad/s。从静止开始，每秒按约六次 A 或 E，按空格制动。该本地模型可能漂移或摔倒。要试用 Windows 单次测试中转速最高的早期版本，请运行 `duck.bat max-turn --walking sim\policies\max-turn-150.onnx`。
+
+运行 `duck.bat max-turn --walking sim\policies\turn-history.onnx` 可测试本地训练的历史观测模型。换成 `turn-gru.onnx` 或 `turn-mlp.onnx` 可比较另外两个模型。三者均使用 15 个执行器，指令上限为 19 rad/s。历史模型为每项观测保留十帧，GRU 在控制步之间传递 256 个状态值。每次测试前重启模拟器即可清空记忆。
+
+运行 `duck.bat max-turn --walking sim\policies\turn-history-next-200.onnx` 可试用继续训练的十帧模型。连续按 A 或 E 加速，按空格制动。运行 `sim\.venv\Scripts\python.exe sim\evaluate_turn_win.py sim\policies\turn-history-next-200.onnx --seeds 532` 可在无界面模式下复测两个方向。CSV 包含五秒平均转速、制动时间、最大位移、最大倾角和最慢一秒的平均转速。仅 `ok=1` 的试验完成了全部动作。
+
+运行 `duck.bat max-turn --walking sim\policies\turn-heading-100.onnx` 可试用更快的十帧模型。训练奖励地面投影航向角的持续变化。第 50、100、150、200 次迭代的本地模型均使用 19 rad/s 的启动指令上限。第 50 次迭代的模型在 Windows 单次测试中转速最高，但可能漂移超过一米。复测命令为 `sim\.venv\Scripts\python.exe sim\evaluate_turn_win.py sim\policies\turn-heading-50.onnx --seeds 7`。
+
+运行 `duck.bat --walking sim\policies\alpha_walking.onnx` 可使用官方行走策略及坐下（Y）、啄地（G）、踢球（K/L）和前滚翻（R）。
 
 ## 自己训练
 
@@ -79,7 +135,7 @@ RUN_NAME=walk2 ITERS=3000 ~/duck/train_walk.sh
 - **WSL 没有窗口连着时会整个关机**，用 `nohup` / `setsid` 放到后台的训练也会被悄悄杀掉。训练时保持一个 WSL 终端或 `monitor.bat` 开着。
 - **Anaconda 自带旧的 VC++ 运行库（14.29）**，用它建的环境加载 `mujoco.dll` 会报 `WinError 1114`。所以 `setup_windows.ps1` 用 uv 装了一个独立的 Python。
 - **WSLg 默认用 CPU 软件渲染（llvmpipe）**，WSL 里的 MuJoCo 窗口很卡。`GALLIUM_DRIVER=d3d12` 能换成显卡，但最流畅的还是直接在 Windows 上跑。
-- **官方默认的 `velstand` 策略在 BAM 舵机模型下走不起来**，要加 `--no-bam`，所以 `duck.bat` 默认用 `alpha_walking` + `alpha_stand`。
+- **`duck.bat velstand` 使用量产版 BAM 舵机模型及其指令延迟。**
 - 官方的 `infer_policy.py` 用 Linux 的 `termios` 读键盘。`sim/infer_win.py` 在不修改官方文件的前提下，把这部分换成了 Windows 的 `msvcrt`。
 
 ## 目录

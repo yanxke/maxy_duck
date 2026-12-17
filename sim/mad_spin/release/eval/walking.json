@@ -1,0 +1,519 @@
+{
+  "protocol": "Same flat headless replay as simulator.json. 75 ticks at rest, then 3.3 s manual command or a target 0.65 m away. The click controller is polled at 50 Hz with the simulator smoothing, gain and 0.12 m arrival radius. v is click bearing in degrees or manual forward input in m/s. Left/right use yaw +1/-1 with forward. arrival_s is command duration. Final displacement and target error in m after 2 s settling. Peak absolute heading rate in rad/s.",
+  "trials": [
+    {
+      "mode": "idle",
+      "v": 0,
+      "arrival_s": 3.3,
+      "dx": 0,
+      "dy": 0,
+      "error": null,
+      "tilt": 1,
+      "height_mm": 115.847,
+      "peak_yaw": 0.18
+    },
+    {
+      "mode": "forward",
+      "v": 0.25,
+      "arrival_s": 3.3,
+      "dx": 0.63,
+      "dy": -0.02,
+      "error": null,
+      "tilt": 0.997,
+      "height_mm": 115.862,
+      "peak_yaw": 1.907
+    },
+    {
+      "mode": "back",
+      "v": -0.2,
+      "arrival_s": 3.3,
+      "dx": -0.595,
+      "dy": 0.072,
+      "error": null,
+      "tilt": 0.996,
+      "height_mm": 115.872,
+      "peak_yaw": 1.106
+    },
+    {
+      "mode": "left",
+      "v": 0.25,
+      "arrival_s": 3.3,
+      "dx": -0.083,
+      "dy": 0.358,
+      "error": null,
+      "tilt": 0.995,
+      "height_mm": 115.885,
+      "peak_yaw": 1.019
+    },
+    {
+      "mode": "right",
+      "v": 0.25,
+      "arrival_s": 3.3,
+      "dx": 0.009,
+      "dy": -0.496,
+      "error": null,
+      "tilt": 0.995,
+      "height_mm": 115.87,
+      "peak_yaw": 1.36
+    },
+    {
+      "mode": "click",
+      "v": 0,
+      "arrival_s": 3,
+      "dx": 0.544,
+      "dy": 0.013,
+      "error": 0.106,
+      "tilt": 0.997,
+      "height_mm": 115.874,
+      "peak_yaw": 1.436
+    },
+    {
+      "mode": "click",
+      "v": 30,
+      "arrival_s": 2.9,
+      "dx": 0.463,
+      "dy": 0.283,
+      "error": 0.107,
+      "tilt": 0.996,
+      "height_mm": 115.873,
+      "peak_yaw": 1.497
+    },
+    {
+      "mode": "click",
+      "v": 60,
+      "arrival_s": 3.04,
+      "dx": 0.261,
+      "dy": 0.477,
+      "error": 0.106,
+      "tilt": 0.996,
+      "height_mm": 115.869,
+      "peak_yaw": 1.823
+    },
+    {
+      "mode": "click",
+      "v": 90,
+      "arrival_s": 3.48,
+      "dx": -0.001,
+      "dy": 0.545,
+      "error": 0.106,
+      "tilt": 0.995,
+      "height_mm": 115.87,
+      "peak_yaw": 2.13
+    },
+    {
+      "mode": "click",
+      "v": 120,
+      "arrival_s": 4.34,
+      "dx": -0.297,
+      "dy": 0.456,
+      "error": 0.108,
+      "tilt": 0.995,
+      "height_mm": 115.871,
+      "peak_yaw": 1.772
+    },
+    {
+      "mode": "click",
+      "v": 150,
+      "arrival_s": 4.58,
+      "dx": -0.52,
+      "dy": 0.231,
+      "error": 0.096,
+      "tilt": 0.994,
+      "height_mm": 115.879,
+      "peak_yaw": 1.724
+    },
+    {
+      "mode": "click",
+      "v": 180,
+      "arrival_s": 4.4,
+      "dx": -0.584,
+      "dy": -0.088,
+      "error": 0.098,
+      "tilt": 0.995,
+      "height_mm": 115.875,
+      "peak_yaw": 1.595
+    },
+    {
+      "mode": "click",
+      "v": 210,
+      "arrival_s": 4.52,
+      "dx": -0.507,
+      "dy": -0.244,
+      "error": 0.106,
+      "tilt": 0.996,
+      "height_mm": 115.868,
+      "peak_yaw": 1.806
+    },
+    {
+      "mode": "click",
+      "v": 240,
+      "arrival_s": 4.22,
+      "dx": -0.294,
+      "dy": -0.473,
+      "error": 0.099,
+      "tilt": 0.996,
+      "height_mm": 115.882,
+      "peak_yaw": 1.978
+    },
+    {
+      "mode": "click",
+      "v": 270,
+      "arrival_s": 3.36,
+      "dx": 0.003,
+      "dy": -0.551,
+      "error": 0.099,
+      "tilt": 0.995,
+      "height_mm": 115.873,
+      "peak_yaw": 1.916
+    },
+    {
+      "mode": "click",
+      "v": 300,
+      "arrival_s": 3.1,
+      "dx": 0.281,
+      "dy": -0.466,
+      "error": 0.106,
+      "tilt": 0.996,
+      "height_mm": 115.871,
+      "peak_yaw": 2.11
+    },
+    {
+      "mode": "click",
+      "v": 330,
+      "arrival_s": 2.9,
+      "dx": 0.474,
+      "dy": -0.265,
+      "error": 0.107,
+      "tilt": 0.996,
+      "height_mm": 115.875,
+      "peak_yaw": 1.867
+    }
+  ],
+  "mixed_protocol": "Forward, rest, spin, rest, backward, rest, strafe, rest after initial warm-up. Steps give forward and yaw inputs, final height in m, heading rate after first second, max displacement in m and final half-second absolute heading rate.",
+  "mixed": [
+    {
+      "name": "candidate",
+      "warm": 75,
+      "hold": 300,
+      "first": 1,
+      "tilt": 0.933,
+      "steps": [
+        [
+          0,
+          0,
+          0.116,
+          0,
+          0.003,
+          0.01
+        ],
+        [
+          0.25,
+          0,
+          0.116,
+          0.06,
+          0.564,
+          0.54
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.02,
+          0.01
+        ],
+        [
+          0,
+          1,
+          0.122,
+          15.57,
+          0.652,
+          16.11
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.27,
+          0.149,
+          0.02
+        ],
+        [
+          -0.2,
+          0,
+          0.12,
+          0.02,
+          0.501,
+          0.37
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.029,
+          0.01
+        ],
+        [
+          0.25,
+          1,
+          0.122,
+          -0.01,
+          0.271,
+          0.28
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.019,
+          0.01
+        ]
+      ]
+    },
+    {
+      "name": "candidate",
+      "warm": 75,
+      "hold": 300,
+      "first": -1,
+      "tilt": 0.926,
+      "steps": [
+        [
+          0,
+          0,
+          0.116,
+          0,
+          0.003,
+          0.01
+        ],
+        [
+          0.25,
+          0,
+          0.116,
+          0.06,
+          0.564,
+          0.54
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.02,
+          0.01
+        ],
+        [
+          0,
+          -1,
+          0.124,
+          -16,
+          0.313,
+          15.98
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.31,
+          0.114,
+          0.01
+        ],
+        [
+          -0.2,
+          0,
+          0.118,
+          -0.08,
+          0.501,
+          0.44
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.031,
+          0.02
+        ],
+        [
+          0.25,
+          -1,
+          0.118,
+          0.06,
+          0.357,
+          0.25
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.016,
+          0.01
+        ]
+      ]
+    },
+    {
+      "name": "candidate",
+      "warm": 100,
+      "hold": 350,
+      "first": -1,
+      "tilt": 0.867,
+      "steps": [
+        [
+          0,
+          0,
+          0.116,
+          0,
+          0.003,
+          0.01
+        ],
+        [
+          0.25,
+          0,
+          0.116,
+          0.03,
+          0.575,
+          0.51
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.021,
+          0.01
+        ],
+        [
+          0,
+          -1,
+          0.118,
+          -16.02,
+          0.348,
+          16.26
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.19,
+          0.283,
+          0.02
+        ],
+        [
+          -0.2,
+          0,
+          0.119,
+          -0.02,
+          0.498,
+          0.44
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.032,
+          0.01
+        ],
+        [
+          0.25,
+          -1,
+          0.119,
+          0.07,
+          0.355,
+          0.22
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.015,
+          0.02
+        ]
+      ]
+    },
+    {
+      "name": "candidate",
+      "warm": 100,
+      "hold": 350,
+      "first": 1,
+      "tilt": 0.932,
+      "steps": [
+        [
+          0,
+          0,
+          0.116,
+          0,
+          0.003,
+          0.01
+        ],
+        [
+          0.25,
+          0,
+          0.116,
+          0.03,
+          0.575,
+          0.51
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.021,
+          0.01
+        ],
+        [
+          0,
+          1,
+          0.116,
+          15.64,
+          0.322,
+          15.34
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.27,
+          0.147,
+          0.01
+        ],
+        [
+          -0.2,
+          0,
+          0.12,
+          -0.02,
+          0.494,
+          0.37
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.03,
+          0.01
+        ],
+        [
+          0.25,
+          1,
+          0.122,
+          0.09,
+          0.268,
+          0.27
+        ],
+        [
+          0,
+          0,
+          0.116,
+          -0.01,
+          0.018,
+          0.01
+        ]
+      ]
+    }
+  ]
+}

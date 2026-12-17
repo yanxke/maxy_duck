@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "model_api": 1,
+  "name": "Mad Spin",
+  "kind": "perpetual",
+  "slot": "walk",
+  "mode": "walk",
+  "obs_len": 61,
+  "action_len": 14,
+  "action_scale": 1.0,
+  "entry_pose": "standing",
+  "duration_s": null,
+  "robot": {
+    "model": "microduck",
+    "control_hz": 50
+  },
+  "command": {
+    "encoding": "constant",
+    "twist": [
+      "forward / backward",
+      "left / right",
+      "steer, full yaw alone spins, full yaw with forward strafes"
+    ]
+  },
+  "description": "Click to walk. Up/down walk, up + left/right strafe. Left/right alone spin. Release to brake and stand. Press C for a free camera."
+}

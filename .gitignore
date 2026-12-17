@@ -3,10 +3,14 @@ sim/.venv/
 sim/.python/
 sim/.tools/
 sim/microduck_rl/
+sim/microduck_rl_production/
 # Pollen's official policies are downloaded from Hugging Face; only our own trained ones are tracked
 sim/policies/*
 !sim/policies/my_walk_4500.onnx
 !sim/policies/my_walk_5999.onnx
+!sim/policies/ride-*.onnx
+!sim/policies/ride-*-observer.npz
+!sim/policies/turn-pivot-50.onnx
 
 __pycache__/
 *.pyc
