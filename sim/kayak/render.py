@@ -1,4 +1,5 @@
 from kayak import Kayak, PaddleCommands, ripple_texture, Path, np, mj
+from demo import PROGRAM
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 
@@ -20,11 +21,13 @@ try:
 except OSError:
     font = ImageFont.load_default(size=27)
     small = ImageFont.load_default(size=21)
-for v, w, label in [(0, 0.1, "Pivot"), (0.15, 0.0, "Forward"), (-0.15, 0.0, "Reverse")]:
-    r.reset()
-    cmd = PaddleCommands(r, v, w)
-    for i in range(600):
+cmd = PaddleCommands(r, 0, 0)
+for duration, v, w in PROGRAM:
+    cmd.speed, cmd.yaw = v, w
+    label = "Pivot" if not v else ("Forward" if v > 0 else "Reverse")
+    for i in range(duration * 50):
         cmd.step()
+        assert abs(d.time - (len(poses) + 1) / 50) < 1e-6
         assert np.linalg.norm(d.body("paddle").xpos - d.site("bite").xpos) < 0.005
         labels.append((label, v, w))
         poses.append(d.qpos.copy())
@@ -35,9 +38,10 @@ def smooth(v):
     return np.convolve(np.pad(v, 14, mode="edge"), np.ones(29) / 29, "valid")
 
 
-points = np.vstack(
-    [np.stack([smooth(x) for x in block[:, :2].T], axis=1) for block in np.split(np.array(poses), 3)]
-)
+points = np.stack([smooth(x) for x in np.array(poses)[:, :2].T], axis=1)
+cam.distance = 1.04
+cam.azimuth = 175
+cam.elevation = -40
 with mj.Renderer(m, height=720, width=1280) as ren:
     video = imageio_ffmpeg.write_frames(
         str(Path.cwd() / "replay.mp4"),
@@ -55,20 +59,18 @@ with mj.Renderer(m, height=720, width=1280) as ren:
             r.update_surface()
             mj.mj_forward(m, d)
             label, v, w = labels[i]
-            cam.lookat[:] = [0, 0, 0.09] if i < 600 else [*points[i], 0.09]
-            cam.distance = 1.22 if i < 600 else (0.88 if i < 1200 else 1.04)
-            cam.azimuth = 140 if i < 600 else (133 if i < 1200 else 164)
-            cam.elevation = -64 if i < 600 else (-27 if i < 1200 else -37)
+            cam.lookat[:] = [*points[i], 0.09]
             ren.update_scene(d, camera=cam)
             im = Image.fromarray(ren.render())
             pen = ImageDraw.Draw(im, "RGBA")
             pen.rounded_rectangle((32, 30, 505, 122), radius=14, fill=(8, 29, 47, 224))
             pen.text(
                 (50, 39),
-                label + "    /    " + ("Opposing strokes" if not v else "Two strokes per side"),
+                f"Microduck    /    {label}",
                 font=font,
                 fill="white",
             )
+            pen.text((472, 43), f"{i / 50:04.1f} s", anchor="ra", font=small, fill="white")
             pen.text((50, 80), f"Command   {v:+.2f} m/s    {w:+.3f} rad/s", font=small, fill="#72f2da")
             video.send(im.tobytes())
     finally:

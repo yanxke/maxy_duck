@@ -13,13 +13,13 @@ tags:
 
 A 15-servo Microduck holds a single-bladed paddle in its beak. It looks down to pull through the water, lifts the paddle over the bow and changes sides. The duck sits freely on a padded seat with its heels forward. Contact and friction hold the rider and paddle in place. The kayak has no motor.
 
-The **Video Preview** shows three separate 12-second simulations from rest. [Download the 36-second replay](replay.mp4). The overlay shows requested speed and turn rate. Measurements below come from the hull in the simulator.
+The **Video Preview** follows one continuous run. The duck pivots, paddles forward and then reverses without resetting the simulation or controller. [Download the 36-second replay](replay.mp4). The overlay shows elapsed time and the requested speed and turn rate. The table reports measured hull motion. During the reversal, the boat coasts forward before the paddle overcomes its momentum.
 
 | Time | Request | Signed travel along the hull axis | Heading change |
 | --- | --- | ---: | ---: |
 | 0–12 s | Pivot left at +0.10 rad/s | +0.12 m | +80.4° |
-| 12–24 s | Forward at +0.15 m/s, zero yaw | +1.14 m | −19.4° |
-| 24–36 s | Reverse at −0.15 m/s, zero yaw | −0.87 m | +9.8° |
+| 12–24 s | Forward at +0.15 m/s, zero yaw | +1.26 m | −1.7° |
+| 24–36 s | Reverse at −0.15 m/s, zero yaw | −0.30 m | −14.8° |
 
 ## Run locally
 
